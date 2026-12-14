@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CariISP.id - Cek Jangkauan WiFi Fiber Akurat</title>
+  <title>CariISP.id - Cek Jangkauan WiFi Fiber Se-Indonesia</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -22,7 +22,7 @@
         <div class="bg-blue-600 text-white p-2 rounded-lg shrink-0"><i data-lucide="wifi" class="w-5 h-5"></i></div>
         <div>
           <h1 class="font-bold text-sm md:text-base text-slate-900 leading-tight">CariISP.id</h1>
-          <p class="text-[11px] text-slate-500" id="statusCounter">Memuat sensor peta...</p>
+          <p class="text-[11px] text-slate-500" id="statusCounter">Klik peta untuk cek WiFi tersedia</p>
         </div>
       </div>
 
@@ -112,12 +112,51 @@
     L.control.zoom({ position: 'bottomleft' }).addTo(map);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
 
+    // Matriks Cakupan Kabupaten/Kota Riil Per ISP
+    const ISP_COVERAGE_MATRIX = [
+      {
+        name: "Biznet Home",
+        badge: "Fiber Simetris 1:1",
+        pkg: "Mulai 50 Mbps – 300 Mbps • Free Instalasi Promo",
+        cities: ["jakarta", "bogor", "depok", "tangerang", "bekasi", "bandung", "cimahi", "cirebon", "karawang", "purwakarta", "subang", "sukabumi", "tasikmalaya", "garut", "indramayu", "semarang", "kendal", "weleri", "kaliwungu", "boja", "ungaran", "salatiga", "demak", "kudus", "pati", "jepara", "pekalongan", "batang", "pemalang", "tegal", "brebes", "solo", "surakarta", "sukoharjo", "karanganyar", "boyolali", "klaten", "sragen", "wonogiri", "magelang", "temanggung", "wonosobo", "purworejo", "kebumen", "cilacap", "purwokerto", "banyumas", "yogyakarta", "sleman", "bantul", "surabaya", "sidoarjo", "gresik", "mojokerto", "pasuruan", "malang", "batu", "kediri", "blitar", "tulungagung", "madiun", "jember", "banyuwangi", "denpasar", "badung", "gianyar", "tabanan", "mataram", "lombok", "kupang", "medan", "deli serdang", "binjai", "padang", "pekanbaru", "batam", "jambi", "palembang", "bengkulu", "lampung", "pontianak", "banjarmasin", "balikpapan", "samarinda", "makassar", "manado", "kendari", "palu"]
+      },
+      {
+        name: "MyRepublic",
+        badge: "Full Unlimited Tanpa FUP",
+        pkg: "Mulai 30 Mbps – 250 Mbps • Cocok Gaming & Streaming",
+        cities: ["jakarta", "bogor", "depok", "tangerang", "bekasi", "bandung", "cimahi", "cirebon", "semarang", "kendal", "salatiga", "solo", "surakarta", "sukoharjo", "karanganyar", "yogyakarta", "sleman", "bantul", "surabaya", "sidoarjo", "gresik", "malang", "kediri", "jember", "medan", "palembang", "lampung", "pekanbaru", "batam", "makassar", "manado", "pontianak", "banjarmasin", "balikpapan", "samarinda", "denpasar", "badung"]
+      },
+      {
+        name: "XL Satu Fiber",
+        badge: "WiFi Rumah + Kuota HP",
+        pkg: "Mulai 30 Mbps – 150 Mbps • Gratis Kuota Keluarga",
+        cities: ["jakarta", "bogor", "depok", "tangerang", "bekasi", "bandung", "cirebon", "purwokerto", "semarang", "kendal", "weleri", "pekalongan", "tegal", "solo", "surakarta", "yogyakarta", "surabaya", "sidoarjo", "malang", "denpasar", "mataram", "medan", "palembang", "lampung", "pekanbaru", "batam", "makassar", "manado", "banjarmasin", "balikpapan", "pontianak"]
+      },
+      {
+        name: "CBN Fiber",
+        badge: "High Speed WiFi 6",
+        pkg: "Mulai 50 Mbps – 1 Gbps • Unlimited Tanpa FUP",
+        cities: ["jakarta", "bogor", "depok", "tangerang", "bekasi", "bandung", "semarang", "yogyakarta", "surabaya", "malang", "denpasar", "medan", "palembang", "lampung"]
+      },
+      {
+        name: "IndiHome (Telkom)",
+        badge: "Jaringan Luas",
+        pkg: "Mulai 30 Mbps – 100 Mbps • Tersedia Hingga Tingkat Desa",
+        cities: ["__POPULATED__"]
+      },
+      {
+        name: "Iconnet (PLN Icon Plus)",
+        badge: "Jalur Tiang PLN",
+        pkg: "Mulai 20 Mbps – 100 Mbps • Harga Ekonomis Tanpa FUP",
+        cities: ["__POPULATED__"]
+      }
+    ];
+
     let firebaseNodes = [];
     let userMarker = null;
     let layerGroup = L.layerGroup().addTo(map);
     let currentCoords = { lat: -6.9700, lng: 110.2000 };
 
-    // 1. Sinkronisasi Real-Time Titik Terverifikasi & Sinyal Telemetri dari Firebase
     onValue(coverageRef, (snap) => {
       firebaseNodes = [];
       layerGroup.clearLayers();
@@ -126,18 +165,13 @@
         Object.keys(val).forEach(k => {
           const item = { id: k, ...val[k] };
           firebaseNodes.push(item);
-          const isAuto = item.source === 'ip_telemetry';
           const circle = L.circle([item.lat, item.lng], {
-            color: isAuto ? '#2563eb' : '#059669',
-            fillColor: isAuto ? '#3b82f6' : '#10b981',
-            fillOpacity: 0.25,
-            weight: 1.5,
-            radius: item.radius_m || 400
+            color: '#059669', fillColor: '#10b981', fillOpacity: 0.25, weight: 1.5, radius: item.radius_m || 400
           }).addTo(layerGroup);
           circle.on('click', (e) => { L.DomEvent.stopPropagation(e); analyzePoint(e.latlng.lat, e.latlng.lng); });
         });
       }
-      document.getElementById('statusCounter').textContent = `${firebaseNodes.length} Titik Aktif • Klik Peta`;
+      document.getElementById('statusCounter').textContent = `${firebaseNodes.length} Titik DP • Klik Peta Cek WiFi`;
     });
 
     function distMeter(lat1, lon1, lat2, lon2) {
@@ -147,66 +181,6 @@
       return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
-    // 2. Algoritma Pencari Sumber Infrastruktur Multi-Lapisan (Overpass + Nominatim)
-    async function fetchRealWorldSources(lat, lng) {
-      let addressLabel = `Koordinat ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-      let roadName = "";
-      let residentialName = "";
-      let telecomOffices = [];
-      let cellTowers = 0;
-      let roadTypes = new Set();
-      let buildingCount = 0;
-      let hasPowerGrid = false;
-
-      // Sumber A: Reverse Geocoding Detail Jalan/Desa
-      try {
-        const nom = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`).then(r => r.json());
-        if (nom && nom.address) {
-          const a = nom.address;
-          roadName = a.road || a.residential || a.neighbourhood || "";
-          const sub = a.village || a.suburb || a.town || a.city_district || "";
-          const city = a.city || a.county || a.regency || "";
-          addressLabel = [roadName, sub, city].filter(Boolean).join(", ") || nom.display_name.split(",").slice(0, 3).join(",");
-        }
-      } catch (e) {}
-
-      // Sumber B: Query Langsung Data Infrastruktur Telekomunikasi, Tiang, & Perumahan (Overpass API)
-      const q = `
-        [out:json][timeout:12];
-        (
-          way(around:200,${lat},${lng})["highway"~"primary|secondary|tertiary|residential|unclassified"];
-          way(around:450,${lat},${lng})["landuse"="residential"];
-          way(around:250,${lat},${lng})["building"];
-          way(around:400,${lat},${lng})["power"~"line|minor_line"];
-          node(around:2000,${lat},${lng})["man_made"~"mast|communications_tower"];
-          node(around:3500,${lat},${lng})["office"="telecommunication"];
-          way(around:3500,${lat},${lng})["office"="telecommunication"];
-        );
-        out center 40;
-      `;
-
-      try {
-        const ov = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: q }).then(r => r.json());
-        (ov.elements || []).forEach(el => {
-          const t = el.tags || {};
-          if (t.highway) roadTypes.add(t.highway);
-          if (t.landuse === "residential" && t.name) residentialName = t.name;
-          if (t.building) buildingCount++;
-          if (t.power) hasPowerGrid = true;
-          if (t.man_made) cellTowers++;
-          if (t.office === "telecommunication") {
-            const elLat = el.lat || (el.center && el.center.lat);
-            const elLng = el.lon || (el.center && el.center.lon);
-            const d = elLat ? Math.round(distMeter(lat, lng, elLat, elLng)) : null;
-            telecomOffices.push({ name: t.name || t.operator || "Kantor / POP Telekomunikasi", dist: d });
-          }
-        });
-      } catch (e) {}
-
-      return { addressLabel, roadName, residentialName, telecomOffices, cellTowers, roadTypes, buildingCount, hasPowerGrid };
-    }
-
-    // 3. Evaluasi Hasil Akurat Per Titik Pin
     async function analyzePoint(lat, lng) {
       currentCoords = { lat, lng };
       if (userMarker) map.removeLayer(userMarker);
@@ -218,96 +192,103 @@
       const badgeEl = document.getElementById('zoneBadge');
       document.getElementById('selectedCoords').textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
 
-      badgeEl.textContent = "Memindai Sumber Infrastruktur...";
+      badgeEl.textContent = "Mengecek Jaringan...";
       badgeEl.className = "text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-2 py-0.5 rounded";
-      titleEl.textContent = "Mengecek titik koordinat...";
-      container.innerHTML = `<div class="py-6 text-center text-xs text-slate-500">Mengambil data titik DP, POP telekomunikasi, jalur kabel tiang & pemukiman...</div>`;
+      titleEl.textContent = "Memuat titik koordinat...";
+      container.innerHTML = `<div class="py-6 text-center text-xs text-slate-500">Mengecek ketersediaan ISP di titik pin...</div>`;
       panel.classList.remove('hidden');
 
       const gmaps = `https://www.google.com/maps?q=${lat},${lng}`;
       let cards = "";
+      const shownNames = new Set();
 
-      // Lapisan 1: Cek Titik Terverifikasi & Telemetri Sinyal di Firebase
+      // 1. Cek Titik DP Terverifikasi di Firebase
       const matchedDb = firebaseNodes.filter(n => distMeter(lat, lng, n.lat, n.lng) <= (n.radius_m || 400));
       matchedDb.forEach(node => {
         const d = Math.round(distMeter(lat, lng, node.lat, node.lng));
         const offers = node.offers ? Object.values(node.offers) : [];
         offers.forEach(o => {
-          const waText = `Halo kak, saya cek di CariISP.id lokasi saya (${d}m dari ${node.area_name}) terdeteksi *${o.isp_name}*. Mohon info pemasangan di titik ini: ${gmaps}`;
+          shownNames.add(o.isp_name.toLowerCase());
+          const waText = `Halo kak, saya cek di CariISP.id lokasi saya (${d}m dari ${node.area_name}) ter-cover *${o.isp_name}*. Mohon info pemasangan di titik ini: ${gmaps}`;
           cards += buildCard({
             title: o.isp_name,
-            badge: node.source === 'ip_telemetry' ? `Sinyal Aktif (${d}m)` : `Terverifikasi DP (${d}m)`,
+            badge: `Terverifikasi DP (${d}m)`,
             badgeClass: "bg-emerald-100 text-emerald-700",
             desc: o.package_info,
-            meta: `Sumber: ${node.area_name} • Jarak ±${d}m`,
+            meta: `Titik DP: ${node.area_name} • Jarak ±${d}m`,
             waUrl: `https://wa.me/${SALES_WA}?text=${encodeURIComponent(waText)}`
           });
         });
       });
 
-      // Lapisan 2: Pemindaian Real-Time Sumber Infrastruktur Lapangan
-      const src = await fetchRealWorldSources(lat, lng);
-      titleEl.textContent = src.addressLabel;
+      // 2. Ambil Detail Alamat & Klasifikasi Wilayah (Nominatim)
+      let addressLabel = `Koordinat ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      let regionSearch = "";
+      let isPopulatedArea = false;
+      let isUrbanRoad = false;
 
-      // Tampilkan POP / Kantor ISP terdekat jika ditemukan dalam 3.5 km
-      src.telecomOffices.slice(0, 2).forEach(pop => {
-        const distInfo = pop.dist ? `±${(pop.dist / 1000).toFixed(1)} km dari pin` : "Dalam radius layanan";
-        const waText = `Halo kak, lokasi saya di *${src.addressLabel}* dekat dengan *${pop.name}* (${distInfo}). Mohon cek ketersediaan port WiFi di titik ini: ${gmaps}`;
-        cards += buildCard({
-          title: pop.name,
-          badge: "POP / Kantor ISP",
-          badgeClass: "bg-indigo-100 text-indigo-700",
-          desc: "Infrastruktur pusat jaringan terdeteksi di dekat lokasi Anda",
-          meta: `Jarak ke titik layanan: ${distInfo}`,
-          waUrl: `https://wa.me/${SALES_WA}?text=${encodeURIComponent(waText)}`
-        });
-      });
+      try {
+        const nom = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=17&addressdetails=1`).then(r => r.json());
+        if (nom && nom.address && !nom.error) {
+          const a = nom.address;
+          const road = a.road || a.residential || a.neighbourhood || "";
+          const sub = a.village || a.suburb || a.town || a.city_district || "";
+          const city = a.city || a.county || a.regency || "";
+          addressLabel = [road, sub, city].filter(Boolean).join(", ") || nom.display_name.split(",").slice(0, 3).join(",");
+          regionSearch = `${sub} ${city}`.toLowerCase();
 
-      // Evaluasi kondisi jalan, perumahan, dan tiang di sekitar titik pin
-      const isMainRoad = src.roadTypes.has("primary") || src.roadTypes.has("secondary") || src.roadTypes.has("tertiary");
-      const isResidential = src.roadTypes.has("residential") || src.residentialName !== "" || src.buildingCount >= 4;
+          // Cek apakah titik berada di area jalan/pemukiman/desa (bukan laut/hutan kosong)
+          isPopulatedArea = Boolean(road || sub || city);
+          isUrbanRoad = Boolean(road || a.suburb || a.city || a.town);
+        }
+      } catch (e) {
+        isPopulatedArea = true;
+      }
 
-      if (isMainRoad || isResidential) {
-        badgeEl.textContent = isMainRoad ? "Jalur Utama Fiber Optik" : "Zona Pemukiman / Perumahan";
-        badgeEl.className = "text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-100 px-2 py-0.5 rounded";
+      titleEl.textContent = addressLabel;
 
-        const areaTag = src.residentialName ? `Perumahan ${src.residentialName}` : (src.roadName || "Area Pemukiman");
-        const evidence = [
-          src.buildingCount > 0 ? `${src.buildingCount} bangunan` : null,
-          src.roadTypes.size > 0 ? `akses ${Array.from(src.roadTypes).join("/")}` : null,
-          src.hasPowerGrid ? "jalur tiang PLN" : null
-        ].filter(Boolean).join(", ");
-
-        const waText = `Halo kak, saya cek lokasi saya di *${src.addressLabel}* (${areaTag}). Mohon bantu cek slot port DP fiber optik (Biznet / IndiHome / XL Satu / MyRepublic) di koordinat ini: ${gmaps}`;
-        cards += buildCard({
-          title: `Jalur Distribusi Fiber (${areaTag})`,
-          badge: isMainRoad ? "Backbone Jalan Raya" : "Jaringan Kompleks",
-          badgeClass: "bg-blue-50 text-blue-700",
-          desc: isMainRoad
-            ? "Melewati jalan utama: potensi tinggi ter-cover Biznet Home, IndiHome, XL Satu, & Iconnet"
-            : "Area perumahan/pemukiman: tersedia jalur kabel distribusi multi-operator",
-          meta: `Indikator lapangan: ${evidence || "zona pemukiman aktif"}`,
-          waUrl: `https://wa.me/${SALES_WA}?text=${encodeURIComponent(waText)}`
-        });
-      } else if (cards === "") {
-        badgeEl.textContent = "Di Luar Jalur Kabel Utama";
+      if (!isPopulatedArea && cards === "") {
+        badgeEl.textContent = "Area Non-Pemukiman";
         badgeEl.className = "text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-100 px-2 py-0.5 rounded";
-
-        const waText = `Halo kak, titik lokasi saya di *${src.addressLabel}* (${gmaps}) terdeteksi jauh dari jalur utama. Apakah bisa survei tarikan kabel atau rekomendasi paket wireless/satelit?`;
-        cards = `
+        const waText = `Halo kak, titik lokasi saya di ${gmaps}. Mohon cek apakah jaringan WiFi bisa masuk ke titik ini.`;
+        container.innerHTML = `
           <div class="border border-rose-200 bg-rose-50/60 rounded-xl p-3.5 text-xs text-slate-700 space-y-2.5">
-            <p class="font-bold text-rose-900">Tidak Terdeteksi Jalur Tiang Fiber di Radius 200m</p>
-            <p>Titik pin berada di area non-pemukiman atau jalan lingkungan tanpa data tiang distribusi (${src.cellTowers} menara seluler di radius 2 km).</p>
+            <p class="font-bold text-rose-900">Belum Terdeteksi Pemukiman di Titik Ini</p>
+            <p>Titik pin berada di area perairan/lahan kosong tanpa akses jalan.</p>
             <a href="https://wa.me/${SALES_WA}?text=${encodeURIComponent(waText)}" target="_blank" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg flex items-center justify-center">
-              Minta Survei Manual ke Sales (${SALES_DISPLAY})
+              Cek Manual ke Sales (${SALES_DISPLAY})
             </a>
           </div>
         `;
-      } else {
-        badgeEl.textContent = "Terdeteksi Sumber Jaringan";
-        badgeEl.className = "text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded";
+        return;
       }
 
+      // 3. Cocokkan ISP Berdasarkan Kota/Kabupaten & Tipe Jalan
+      ISP_COVERAGE_MATRIX.forEach(isp => {
+        const already = Array.from(shownNames).some(n => n.includes(isp.name.split(" ")[0].toLowerCase()));
+        if (already) return;
+
+        const cityMatched = isp.cities.some(c => regionSearch.includes(c));
+        const generalMatched = isp.cities.includes("__POPULATED__") && isPopulatedArea;
+
+        // Jika titik hanya di jalan desa tanpa nama jalan utama, tampilkan ISP desa saja
+        if (cityMatched || generalMatched) {
+          if (!isUrbanRoad && !isp.cities.includes("__POPULATED__")) return;
+
+          const waText = `Halo kak, saya cek di CariISP.id lokasi saya di *${addressLabel}* ter-cover *${isp.name}*. Mohon info paket & pemasangan di titik ini: ${gmaps}`;
+          cards += buildCard({
+            title: isp.name,
+            badge: isp.badge,
+            badgeClass: "bg-blue-50 text-blue-700",
+            desc: isp.pkg,
+            meta: `Area: ${addressLabel}`,
+            waUrl: `https://wa.me/${SALES_WA}?text=${encodeURIComponent(waText)}`
+          });
+        }
+      });
+
+      badgeEl.textContent = isUrbanRoad ? "Zona Ter-cover Multi-ISP" : "Zona Desa / Jalur Terbatas";
+      badgeEl.className = "text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded";
       container.innerHTML = cards;
     }
 
@@ -327,42 +308,6 @@
           </a>
         </div>
       `;
-    }
-
-    // 4. Crowdsourcing Otomatis: Rekam ISP Pengunjung ke Firebase Saat Membuka Web
-    async function recordVisitorTelemetry() {
-      try {
-        if (sessionStorage.getItem('tele_ok')) return;
-        const ip = await fetch('https://ipwho.is/').then(r => r.json());
-        if (!ip.success || !ip.connection || !ip.connection.isp) return;
-        const raw = ip.connection.isp.toLowerCase();
-        let brand = null;
-        if (raw.includes('telkom')) brand = 'IndiHome';
-        else if (raw.includes('biznet') || raw.includes('supra primatama')) brand = 'Biznet Home';
-        else if (raw.includes('myrepublic') || raw.includes('eka mas')) brand = 'MyRepublic';
-        else if (raw.includes('icon') || raw.includes('indonesia comnets')) brand = 'Iconnet';
-        else if (raw.includes('xl axiata')) brand = 'XL Satu';
-        else if (raw.includes('cbn') || raw.includes('cyberindo')) brand = 'CBN Fiber';
-
-        if (brand && ip.latitude && ip.longitude) {
-          sessionStorage.setItem('tele_ok', '1');
-          const dup = firebaseNodes.some(n => distMeter(ip.latitude, ip.longitude, n.lat, n.lng) < 400);
-          if (!dup) {
-            const nodeRef = await push(coverageRef, {
-              area_name: `Sinyal Terdeteksi (${ip.city || 'Area'})`,
-              lat: ip.latitude,
-              lng: ip.longitude,
-              radius_m: 500,
-              source: 'ip_telemetry'
-            });
-            await push(ref(db, `coverage_nodes/${nodeRef.key}/offers`), {
-              isp_name: brand,
-              package_info: `Jaringan ${brand} aktif digunakan di area ini`,
-              created_at: Date.now()
-            });
-          }
-        }
-      } catch (e) {}
     }
 
     map.on('click', (e) => analyzePoint(e.latlng.lat, e.latlng.lng));
@@ -415,7 +360,6 @@
       analyzePoint(lat, lng);
     };
 
-    setTimeout(recordVisitorTelemetry, 3500);
     lucide.createIcons();
   </script>
 </body>
