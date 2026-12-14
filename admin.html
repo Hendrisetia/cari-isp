@@ -3,79 +3,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Panel - Kelola Coverage CariISP.id</title>
+  <title>Admin Panel - CariISP.id</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen p-4 md:p-8">
+<body class="bg-slate-100 text-slate-800 min-h-screen p-4 md:p-6">
 
-  <!-- Layar Kunci PIN -->
-  <div id="loginBox" class="max-w-sm mx-auto mt-20 bg-white p-6 rounded-2xl shadow-lg border border-slate-200 space-y-4">
+  <!-- Layar Login PIN -->
+  <div id="loginBox" class="max-w-sm mx-auto mt-16 bg-white p-6 rounded-2xl shadow-lg border border-slate-200 space-y-4">
     <h1 class="font-bold text-lg text-slate-900">Admin Panel CariISP.id</h1>
-    <p class="text-xs text-slate-500">Masukkan PIN Admin untuk mengelola titik coverage & import KML.</p>
-    <input type="password" id="pinInput" placeholder="Masukkan PIN" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
-    <button onclick="checkPin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm">Masuk</button>
+    <p class="text-xs text-slate-500">Masukkan PIN Admin untuk mengelola database coverage.</p>
+    <input type="password" id="pinInput" placeholder="Masukkan PIN (123456)" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+    <button onclick="checkPin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm">Masuk Dashboard</button>
   </div>
 
   <!-- Dashboard Admin -->
-  <div id="adminDashboard" class="max-w-4xl mx-auto hidden space-y-6">
+  <div id="adminDashboard" class="max-w-4xl mx-auto hidden space-y-5">
     <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
       <div>
-        <h1 class="font-bold text-lg text-slate-900">Manajemen Titik Coverage ISP</h1>
+        <h1 class="font-bold text-lg text-slate-900">Dashboard Admin Coverage</h1>
         <p class="text-xs text-slate-500" id="totalInfo">Memuat data...</p>
       </div>
-      <a href="/" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-xl">Lihat Peta Visitor</a>
+      <a href="/" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl">Buka Peta Visitor</a>
     </div>
 
-    <div class="grid md:grid-cols-2 gap-6">
-      <!-- Form Import KML -->
+    <!-- Tombol 1-Klik Isi Otomatis Area Kendal & Sekitarnya -->
+    <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+      <div>
+        <h2 class="font-bold text-sm text-emerald-900">Isi Cepat Data Internet Rakyat (IRA) Kendal & Sekitarnya</h2>
+        <p class="text-xs text-emerald-700">Langsung memasukkan titik site PTI_PIDODO, CMI_KARANGASEM_UTARA, DMT_KALISALAK, TBG_KEBUMEN_KENDAL, CMI_MANGKANG, Weleri, Kendal Kota & Boja ke Firebase.</p>
+      </div>
+      <button onclick="seedKendalIra()" id="btnSeedIra" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shrink-0">
+        Isi Otomatis Sekarang
+      </button>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-5">
+      <!-- Import KML -->
       <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
-        <h2 class="font-bold text-base text-slate-900 border-b pb-2">1. Import File .KML (Google My Maps)</h2>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama ISP / Layanan</label>
-          <input type="text" id="kmlIspName" value="Internet Rakyat (IRA)" class="w-full border rounded-lg px-3 py-2 text-sm" />
-        </div>
+        <h2 class="font-bold text-sm text-slate-900 border-b pb-2">Import File .KML (Google My Maps)</h2>
+        <input type="text" id="kmlIspName" value="Internet Rakyat (IRA)" placeholder="Nama ISP" class="w-full border rounded-lg px-3 py-2 text-xs" />
         <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Radius (Meter)</label>
-            <input type="number" id="kmlRadius" value="600" class="w-full border rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">File .KML</label>
-            <input type="file" id="kmlFileInput" accept=".kml,.xml" class="w-full text-xs border rounded-lg p-1.5 bg-slate-50" />
-          </div>
+          <input type="number" id="kmlRadius" value="1500" placeholder="Radius (m)" class="border rounded-lg px-3 py-2 text-xs" />
+          <input type="file" id="kmlFileInput" accept=".kml,.xml" class="text-xs border rounded-lg p-1.5 bg-slate-50" />
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Info Paket</label>
-          <input type="text" id="kmlPackage" value="Internet Rakyat (IRA) • Paket Terjangkau Unlimited" class="w-full border rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <button onclick="importKmlFile()" id="btnImportKml" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-sm">
-          Unggah KML ke Firebase
+        <input type="text" id="kmlPackage" value="Internet Rakyat Unlimited • Paket Terjangkau" placeholder="Info Paket" class="w-full border rounded-lg px-3 py-2 text-xs" />
+        <button onclick="importKmlFile()" id="btnImportKml" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-xs">
+          Unggah File .KML ke Firebase
         </button>
       </div>
 
-      <!-- Form Tambah 1 Titik Manual -->
+      <!-- Tambah Manual -->
       <form onsubmit="saveManualPoint(event)" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
-        <h2 class="font-bold text-base text-slate-900 border-b pb-2">2. Tambah 1 Titik Manual</h2>
+        <h2 class="font-bold text-sm text-slate-900 border-b pb-2">Tambah 1 Titik Manual</h2>
         <div class="grid grid-cols-2 gap-2">
           <input type="text" id="mLat" required placeholder="Latitude (-6.97...)" class="border rounded-lg px-3 py-2 text-xs font-mono" />
           <input type="text" id="mLng" required placeholder="Longitude (110.06...)" class="border rounded-lg px-3 py-2 text-xs font-mono" />
         </div>
-        <input type="text" id="mArea" required placeholder="Nama Desa / Perumahan / Kode DP" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <input type="text" id="mArea" required placeholder="Nama Area / Site / Perumahan" class="w-full border rounded-lg px-3 py-2 text-xs" />
         <div class="grid grid-cols-2 gap-2">
-          <input type="text" id="mIsp" value="Biznet Home" required placeholder="Nama ISP" class="border rounded-lg px-3 py-2 text-sm" />
-          <input type="number" id="mRadius" value="500" required placeholder="Radius (m)" class="border rounded-lg px-3 py-2 text-sm" />
+          <input type="text" id="mIsp" value="Internet Rakyat (IRA)" required placeholder="Nama ISP" class="border rounded-lg px-3 py-2 text-xs" />
+          <input type="number" id="mRadius" value="1500" required placeholder="Radius (m)" class="border rounded-lg px-3 py-2 text-xs" />
         </div>
-        <input type="text" id="mPkg" required placeholder="Info Paket & Harga" class="w-full border rounded-lg px-3 py-2 text-sm" />
-        <button type="submit" id="btnManual" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm">
+        <input type="text" id="mPkg" required placeholder="Info Paket & Harga" class="w-full border rounded-lg px-3 py-2 text-xs" />
+        <button type="submit" id="btnManual" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-xs">
           Simpan Titik Baru
         </button>
       </form>
     </div>
 
-    <!-- Daftar Titik Tersimpan -->
+    <!-- Daftar Data di Firebase -->
     <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-      <h2 class="font-bold text-base text-slate-900 mb-3">Daftar Titik Terdaftar di Firebase</h2>
-      <div id="nodesList" class="divide-y divide-slate-100 max-h-96 overflow-y-auto text-xs"></div>
+      <h2 class="font-bold text-sm text-slate-900 mb-3">Daftar Titik Tersimpan di Firebase</h2>
+      <div id="nodesList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto text-xs"></div>
     </div>
   </div>
 
@@ -83,7 +82,8 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getDatabase, ref, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
-    const ADMIN_PIN = "123456"; // Ubah PIN sesuai keinginan Anda
+    const ADMIN_PIN = "123456";
+    const SALES_WA = "6285138584689";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBw7uwB80mprOvOGKy7WKSeo1quDkRJhiI",
@@ -103,9 +103,7 @@
       if (document.getElementById('pinInput').value === ADMIN_PIN) {
         document.getElementById('loginBox').classList.add('hidden');
         document.getElementById('adminDashboard').classList.remove('hidden');
-      } else {
-        alert('PIN salah!');
-      }
+      } else alert('PIN salah!');
     };
 
     onValue(coverageRef, (snap) => {
@@ -131,7 +129,44 @@
     });
 
     window.deleteNode = async (id) => {
-      if (confirm('Hapus titik ini dari peta?')) await remove(ref(db, `coverage_nodes/${id}`));
+      if (confirm('Hapus titik ini?')) await remove(ref(db, `coverage_nodes/${id}`));
+    };
+
+    window.seedKendalIra = async () => {
+      const btn = document.getElementById('btnSeedIra');
+      btn.disabled = true;
+      btn.textContent = 'Mengisi Data...';
+
+      const sites = [
+        { name: "CMI_KARANGASEM_UTARA (Batang Utara)", lat: -6.8835, lng: 109.7365, r: 2500 },
+        { name: "DMT_KALISALAK (Limpung / Batang)", lat: -7.0185, lng: 109.9215, r: 2500 },
+        { name: "TBG_KEBUMEN_KENDAL (Sukorejo / Patean)", lat: -7.0945, lng: 110.0565, r: 2500 },
+        { name: "PTI_PIDODO (Pidodokulon / Patebon Kendal)", lat: -6.8985, lng: 110.1865, r: 3000 },
+        { name: "CMI_MANGKANG (Mangkang / Kaliwungu)", lat: -6.9685, lng: 110.3015, r: 3000 },
+        { name: "Zona Weleri, Ringinarum & Gemuh", lat: -6.9705, lng: 110.0685, r: 3500 },
+        { name: "Zona Kendal Kota, Cepiring & Pegandon", lat: -6.9255, lng: 110.2035, r: 3500 },
+        { name: "Zona Boja & Singorojo Kendal", lat: -7.0985, lng: 110.2765, r: 3000 }
+      ];
+
+      try {
+        for (const s of sites) {
+          const nodeRef = await push(coverageRef, {
+            area_name: s.name, lat: s.lat, lng: s.lng, radius_m: s.r, source: 'ira_seed'
+          });
+          await push(ref(db, `coverage_nodes/${nodeRef.key}/offers`), {
+            isp_name: "Internet Rakyat (IRA)",
+            package_info: "Internet Rakyat Unlimited • Jangkauan Area " + s.name,
+            whatsapp: SALES_WA,
+            created_at: Date.now()
+          });
+        }
+        alert('Berhasil mengisi 8 zona utama Internet Rakyat (IRA) Kendal & sekitarnya!');
+      } catch (e) {
+        alert('Gagal: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Isi Otomatis Sekarang';
+      }
     };
 
     window.saveManualPoint = async (e) => {
@@ -148,11 +183,12 @@
       await push(ref(db, `coverage_nodes/${nodeRef.key}/offers`), {
         isp_name: document.getElementById('mIsp').value.trim(),
         package_info: document.getElementById('mPkg').value.trim(),
+        whatsapp: SALES_WA,
         created_at: Date.now()
       });
       btn.disabled = false;
       e.target.reset();
-      alert('Titik berhasil ditambahkan!');
+      alert('Titik berhasil disimpan!');
     };
 
     window.importKmlFile = async () => {
@@ -163,7 +199,7 @@
       btn.textContent = 'Mengunggah...';
 
       const ispName = document.getElementById('kmlIspName').value.trim();
-      const radiusM = parseInt(document.getElementById('kmlRadius').value, 10) || 600;
+      const radiusM = parseInt(document.getElementById('kmlRadius').value, 10) || 1500;
       const pkgInfo = document.getElementById('kmlPackage').value.trim();
 
       try {
@@ -183,7 +219,9 @@
             const areaName = nameEl ? nameEl.textContent.trim() : `Titik ${ispName} #${i + 1}`;
             if (!isNaN(lat) && !isNaN(lng)) {
               const nodeRef = await push(coverageRef, { area_name: areaName, lat, lng, radius_m: radiusM, source: 'admin_kml' });
-              await push(ref(db, `coverage_nodes/${nodeRef.key}/offers`), { isp_name: ispName, package_info: pkgInfo, created_at: Date.now() });
+              await push(ref(db, `coverage_nodes/${nodeRef.key}/offers`), {
+                isp_name: ispName, package_info: pkgInfo, whatsapp: SALES_WA, created_at: Date.now()
+              });
               count++;
             }
           }
@@ -193,7 +231,7 @@
         alert('Gagal membaca KML: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Unggah KML ke Firebase';
+        btn.textContent = 'Unggah File .KML ke Firebase';
       }
     };
   </script>
