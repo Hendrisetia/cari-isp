@@ -35,12 +35,54 @@
       </form>
     </div>
 
-    <div class="flex pointer-events-auto">
+    <div class="flex flex-wrap gap-2 pointer-events-auto">
+      <!-- Tombol Admin & Ekspor (Hanya muncul jika URL ditambah ?admin=1) -->
+      <div id="adminToolbar" class="hidden flex gap-2">
+        <button onclick="exportJsonBackup()" class="bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg rounded-xl px-3 py-2.5 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>JSON</span>
+        </button>
+        <button onclick="exportCsvBackup()" class="bg-teal-600 hover:bg-teal-700 text-white shadow-lg rounded-xl px-3 py-2.5 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>CSV</span>
+        </button>
+        <button onclick="toggleAdminModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg rounded-xl px-3 py-2.5 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Input Titik</span>
+        </button>
+      </div>
+
       <button onclick="useMyLocation()" class="bg-blue-600 hover:bg-blue-700 text-white shadow-lg rounded-xl px-4 py-2.5 text-xs md:text-sm font-semibold flex items-center gap-1.5 transition">
         <i data-lucide="crosshair" class="w-4 h-4"></i>
         <span>Gunakan Lokasi Saya</span>
       </button>
     </div>
+  </div>
+
+  <!-- Modal Tambah Titik Admin (Khusus ?admin=1) -->
+  <div id="adminModal" class="hidden fixed top-20 left-4 z-[1001] w-[340px] bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 text-xs space-y-3">
+    <div class="flex justify-between items-center border-b pb-2">
+      <span class="font-bold text-slate-900">Tambah Titik Jangkauan</span>
+      <button onclick="toggleAdminModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <p class="text-[11px] text-slate-500">Klik lokasi di peta untuk mengisi koordinat otomatis.</p>
+    <form onsubmit="saveAdminNode(event)" class="space-y-2.5">
+      <input type="text" id="admAreaName" required placeholder="Nama Desa / Perumahan" class="w-full border rounded-lg px-2.5 py-2" />
+      <div class="grid grid-cols-2 gap-2">
+        <input type="number" step="any" id="admLat" required placeholder="Latitude" class="w-full border rounded-lg px-2.5 py-2 font-mono" />
+        <input type="number" step="any" id="admLng" required placeholder="Longitude" class="w-full border rounded-lg px-2.5 py-2 font-mono" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="number" id="admRadius" value="600" required placeholder="Radius (m)" class="w-full border rounded-lg px-2.5 py-2" />
+        <select id="admSource" class="w-full border rounded-lg px-2 py-2 bg-white">
+          <option value="fiber_lokal">Fiber (Hijau)</option>
+          <option value="xl_fwa_kendal_selatan">XL FWA (Ungu)</option>
+        </select>
+      </div>
+      <input type="text" id="admIsp" value="Biznet Home" required placeholder="Nama ISP" class="w-full border rounded-lg px-2.5 py-2" />
+      <input type="text" id="admPkg" value="Mulai 50 Mbps – 300 Mbps • Free Instalasi" required placeholder="Info Paket" class="w-full border rounded-lg px-2.5 py-2" />
+      <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg">Simpan ke Database</button>
+    </form>
   </div>
 
   <div id="map"></div>
@@ -60,10 +102,15 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getDatabase, ref, onValue, push, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
     const SALES_WA = "6285138584689";
     const SALES_DISPLAY = "0851-3858-4689";
+    const isAdminMode = new URLSearchParams(window.location.search).get('admin') === '1';
+
+    if (isAdminMode) {
+      document.getElementById('adminToolbar').classList.remove('hidden');
+    }
 
     const firebaseConfig = {
       apiKey: "AIzaSyBw7uwB80mprOvOGKy7WKSeo1quDkRJhiI",
@@ -157,6 +204,11 @@
     }
 
     async function analyzePoint(lat, lng) {
+      if (isAdminMode) {
+        document.getElementById('admLat').value = lat.toFixed(6);
+        document.getElementById('admLng').value = lng.toFixed(6);
+      }
+
       if (userMarker) map.removeLayer(userMarker);
       userMarker = L.marker([lat, lng]).addTo(map);
 
@@ -176,7 +228,6 @@
       let cards = "";
       const shownNames = new Set();
 
-      // 1. Cek Titik Terdaftar di Firebase (Internet Rakyat / XL Satu FWA / DP Lokal)
       const matchedDb = firebaseNodes.filter(n => distMeter(lat, lng, n.lat, n.lng) <= (n.radius_m || 600));
       matchedDb.forEach(node => {
         const d = Math.round(distMeter(lat, lng, node.lat, node.lng));
@@ -195,7 +246,6 @@
         });
       });
 
-      // 2. Deteksi Alamat & Kecamatan
       let addressLabel = `Koordinat ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
       let regionSearch = "";
       let isPopulatedArea = false;
@@ -212,6 +262,7 @@
           regionSearch = `${sub} ${city} ${nom.display_name}`.toLowerCase();
           isPopulatedArea = Boolean(road || sub || city);
           isUrbanRoad = Boolean(road || a.suburb || a.city || a.town);
+          if (isAdminMode) document.getElementById('admAreaName').value = addressLabel;
         }
       } catch (e) {
         isPopulatedArea = true;
@@ -235,7 +286,6 @@
         return;
       }
 
-      // 3. Matriks Cakupan Nasional & Kendal Selatan
       ISP_COVERAGE_MATRIX.forEach(isp => {
         const already = Array.from(shownNames).some(n => n.includes(isp.name.split(" ")[0].toLowerCase()) && isp.name !== "XL Satu FWA (Wireless Tanpa Kabel)");
         if (already) return;
@@ -302,6 +352,49 @@
     };
 
     window.closeResultPanel = () => document.getElementById('resultPanel').classList.add('hidden');
+    window.toggleAdminModal = () => document.getElementById('adminModal').classList.toggle('hidden');
+
+    window.saveAdminNode = async (e) => {
+      e.preventDefault();
+      await set(push(coverageRef), {
+        area_name: document.getElementById('admAreaName').value.trim(),
+        lat: parseFloat(document.getElementById('admLat').value),
+        lng: parseFloat(document.getElementById('admLng').value),
+        radius_m: parseInt(document.getElementById('admRadius').value, 10) || 600,
+        source: document.getElementById('admSource').value,
+        offers: {
+          offer_1: {
+            isp_name: document.getElementById('admIsp').value.trim(),
+            package_info: document.getElementById('admPkg').value.trim()
+          }
+        }
+      });
+      alert('Titik jangkauan tersimpan!');
+      document.getElementById('adminModal').classList.add('hidden');
+    };
+
+    window.exportJsonBackup = () => {
+      const exportObj = { coverage_nodes: {} };
+      firebaseNodes.forEach(n => { const { id, ...rest } = n; exportObj.coverage_nodes[id] = rest; });
+      const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `cariisp-database-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    };
+
+    window.exportCsvBackup = () => {
+      const rows = [["id", "area_name", "lat", "lng", "radius_m", "source", "isp_name", "package_info"]];
+      firebaseNodes.forEach(n => {
+        const offer = n.offers ? Object.values(n.offers)[0] : { isp_name: "", package_info: "" };
+        rows.push([n.id, `"${(n.area_name||"").replace(/"/g,'""')}"`, n.lat, n.lng, n.radius_m||600, n.source||"", `"${(offer.isp_name||"").replace(/"/g,'""')}"`, `"${(offer.package_info||"").replace(/"/g,'""')}"`]);
+      });
+      const blob = new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `cariisp-database-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    };
 
     lucide.createIcons();
   </script>
