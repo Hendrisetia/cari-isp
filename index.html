@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CariISP.id - Cek Jangkauan WiFi Fiber & Kontak Sales Resmi</title>
-  <meta name="description" content="Cek ketersediaan jaringan WiFi dan ISP fiber optik (Biznet, IndiHome, MyRepublic, Iconnet, XL Satu) di lokasi Anda dan hubungi sales resmi terdekat." />
-  
+  <title>CariISP.id - Cek Jangkauan WiFi & ISP Se-Indonesia</title>
+  <meta name="description" content="Cek ketersediaan jaringan WiFi & ISP fiber optik (IndiHome, Biznet, MyRepublic, Iconnet, XL Satu, CBN) di seluruh Indonesia. Pin lokasi Anda dan hubungi sales resmi." />
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Leaflet CSS & JS -->
@@ -32,13 +32,13 @@
         </div>
         <div>
           <h1 class="font-bold text-sm md:text-base text-slate-900 leading-tight">CariISP.id</h1>
-          <p class="text-[11px] text-slate-500">Pin lokasi untuk cek WiFi tersedia</p>
+          <p class="text-[11px] text-slate-500">Cek WiFi Se-Indonesia • Klik Peta</p>
         </div>
       </div>
 
-      <!-- Kotak Pencarian Alamat / Perumahan -->
+      <!-- Kotak Pencarian Alamat / Kota / Perumahan -->
       <form onsubmit="searchLocation(event)" class="flex bg-white/95 backdrop-blur shadow-lg rounded-xl border border-slate-200 overflow-hidden">
-        <input type="text" id="searchQuery" placeholder="Cari desa, perumahan, atau kota..." class="px-3 py-2 text-xs md:text-sm w-full sm:w-64 focus:outline-none text-slate-800" />
+        <input type="text" id="searchQuery" placeholder="Cari kota, kecamatan, perumahan..." class="px-3 py-2 text-xs md:text-sm w-full sm:w-64 focus:outline-none text-slate-800" />
         <button type="submit" class="bg-slate-100 hover:bg-slate-200 px-3 text-slate-700 flex items-center justify-center transition" title="Cari Lokasi">
           <i data-lucide="search" class="w-4 h-4"></i>
         </button>
@@ -53,41 +53,37 @@
       </button>
       <button onclick="openAddModal()" class="bg-blue-600 hover:bg-blue-700 text-white shadow-lg rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5 transition">
         <i data-lucide="plus-circle" class="w-4 h-4"></i>
-        <span>Daftarkan ISP / Sales</span>
-      </button>
-      <button onclick="autoSeedArea()" id="btnSeed" title="Tarik otomatis titik perumahan/desa di layar peta ini" class="bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5 transition">
-        <i data-lucide="sparkles" class="w-4 h-4"></i>
-        <span>Auto-Isi Area</span>
+        <span>Tambah Titik Khusus</span>
       </button>
     </div>
   </div>
 
-  <!-- Peta Utama -->
+  <!-- Peta Utama (Tampilan Awal Seluruh Indonesia) -->
   <div id="map"></div>
 
   <!-- Panel Hasil Pencarian ISP -->
-  <div id="resultPanel" class="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-[420px] z-[1000] bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 hidden max-h-[68vh] overflow-y-auto">
+  <div id="resultPanel" class="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-[430px] z-[1000] bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 hidden max-h-[72vh] overflow-y-auto">
     <div class="flex justify-between items-start border-b border-slate-100 pb-3 mb-3">
-      <div>
-        <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2 py-0.5 rounded">Hasil Cek Jangkauan</span>
-        <h2 id="selectedAreaTitle" class="font-bold text-slate-900 text-base mt-1">Titik Terpilih</h2>
-        <p id="selectedCoords" class="text-xs text-slate-500 font-mono">-6.970000, 110.068000</p>
+      <div class="pr-2">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2 py-0.5 rounded">Cakupan ISP Nasional</span>
+        <h2 id="selectedAreaTitle" class="font-bold text-slate-900 text-sm md:text-base mt-1 leading-snug">Memuat lokasi...</h2>
+        <p id="selectedCoords" class="text-[11px] text-slate-500 font-mono mt-0.5">-2.548926, 118.014863</p>
       </div>
-      <button onclick="closeResultPanel()" class="text-slate-400 hover:text-slate-600 p-1">
+      <button onclick="closeResultPanel()" class="text-slate-400 hover:text-slate-600 p-1 shrink-0">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
 
     <div id="ispListContainer" class="space-y-3">
-      <!-- Daftar ISP akan dirender di sini -->
+      <!-- Daftar ISP akan dirender otomatis di sini -->
     </div>
   </div>
 
-  <!-- Modal Tambah Coverage / Pendaftaran Sales -->
+  <!-- Modal Tambah Titik Khusus -->
   <div id="addModal" class="fixed inset-0 z-[2000] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
-        <h3 class="font-bold text-lg text-slate-900">Daftarkan Jangkauan ISP</h3>
+        <h3 class="font-bold text-lg text-slate-900">Tambah Titik Perumahan / DP</h3>
         <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
@@ -102,7 +98,7 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Perumahan / Desa / Area</label>
-          <input type="text" id="inputAreaName" required placeholder="Contoh: Perum Griya Asri / Desa Penyangkringan" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          <input type="text" id="inputAreaName" required placeholder="Contoh: Perum Griya Indah / Kel. Manahan" class="w-full border rounded-lg px-3 py-2 text-sm" />
         </div>
 
         <div class="grid grid-cols-2 gap-2">
@@ -133,16 +129,16 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Sales</label>
-            <input type="text" id="inputSalesName" required placeholder="Nama Sales" class="w-full border rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="inputSalesName" value="Admin Sales Pusat" required class="w-full border rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp (628...)</label>
-            <input type="tel" id="inputWa" required placeholder="628123456789" class="w-full border rounded-lg px-3 py-2 text-sm" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp Sales</label>
+            <input type="tel" id="inputWa" value="6285138584689" required class="w-full border rounded-lg px-3 py-2 text-sm bg-slate-50 font-mono" />
           </div>
         </div>
 
         <button type="submit" id="btnSubmit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm transition mt-2">
-          Simpan ke Peta Coverage
+          Simpan ke Database Peta
         </button>
       </form>
     </div>
@@ -152,7 +148,11 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
-    import { getDatabase, ref, push, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    // Nomor WhatsApp Sales Utama (Format Internasional)
+    const DEFAULT_SALES_WA = "6285138584689";
+    const DEFAULT_SALES_NAME = "Sales Resmi ISP";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBw7uwB80mprOvOGKy7WKSeo1quDkRJhiI",
@@ -170,21 +170,137 @@
     const db = getDatabase(app);
     const coverageRef = ref(db, 'coverage_nodes');
 
-    // Inisialisasi Peta (Default: Jawa Tengah)
-    const map = L.map('map', { zoomControl: false }).setView([-7.150975, 110.140259], 11);
+    // =========================================================================
+    // DATABASE CAKUPAN ISP NASIONAL SE-INDONESIA (38 PROVINSI & KOTA UTAMA)
+    // =========================================================================
+    const NATIONAL_ISP_CATALOG = {
+      indihome: {
+        isp_name: "IndiHome (Telkom)",
+        badge: "Jangkauan Nasional",
+        color: "bg-red-600",
+        package_info: "Mulai 30 Mbps - 100 Mbps • Free Biaya Pasang Promo",
+        regions: ["all"] // Tersedia di seluruh kabupaten/kota Indonesia
+      },
+      iconnet: {
+        isp_name: "Iconnet (PLN Icon Plus)",
+        badge: "Jaringan PLN",
+        color: "bg-sky-600",
+        package_info: "Mulai 20 Mbps - 100 Mbps • Unlimited Tanpa FUP",
+        regions: ["all"] // Mengikuti tiang listrik PLN se-Indonesia
+      },
+      biznet: {
+        isp_name: "Biznet Home",
+        badge: "Fiber Cepat",
+        color: "bg-blue-700",
+        package_info: "Mulai 50 Mbps - 300 Mbps • Simetris Upload & Download",
+        regions: [
+          "jawa", "jakarta", "banten", "bali", "sumatera", "sumatra", "lampung", "palembang",
+          "medan", "padang", "pekanbaru", "batam", "jambi", "bengkulu", "kalimantan",
+          "pontianak", "banjarmasin", "balikpapan", "samarinda", "sulawesi", "makassar",
+          "manado", "kendari", "palu", "gorontalo", "lombok", "mataram", "kupang", "ntb", "ntt"
+        ]
+      },
+      myrepublic: {
+        isp_name: "MyRepublic",
+        badge: "Gamer & Streaming",
+        color: "bg-purple-700",
+        package_info: "Mulai 30 Mbps - 250 Mbps • Full Unlimited Tanpa FUP",
+        regions: [
+          "jakarta", "bogor", "depok", "tangerang", "bekasi", "bandung", "cimahi", "cirebon",
+          "semarang", "kendal", "salatiga", "solo", "surakarta", "sukoharjo", "karanganyar",
+          "yogyakarta", "sleman", "bantul", "surabaya", "sidoarjo", "gresik", "malang",
+          "kediri", "jember", "medan", "palembang", "lampung", "pekanbaru", "batam",
+          "makassar", "manado", "pontianak", "banjarmasin", "balikpapan", "samarinda", "bali", "denpasar", "badung"
+        ]
+      },
+      xlsatu: {
+        isp_name: "XL Satu Fiber",
+        badge: "WiFi + Kuota HP",
+        color: "bg-indigo-700",
+        package_info: "Mulai 30 Mbps - 150 Mbps • Bonus Kuota Keluarga XL",
+        regions: [
+          "jakarta", "bogor", "depok", "tangerang", "bekasi", "bandung", "cirebon", "purwokerto",
+          "semarang", "kendal", "pekalongan", "tegal", "solo", "surakarta", "yogyakarta",
+          "surabaya", "sidoarjo", "malang", "bali", "denpasar", "lombok", "mataram",
+          "medan", "palembang", "lampung", "pekanbaru", "batam", "makassar", "manado",
+          "banjarmasin", "balikpapan", "pontianak"
+        ]
+      },
+      cbn: {
+        isp_name: "CBN Fiber",
+        badge: "High Speed",
+        color: "bg-teal-700",
+        package_info: "Mulai 50 Mbps - 1 Gbps • Tanpa FUP + WiFi 6",
+        regions: [
+          "jakarta", "bogor", "depok", "tangerang", "bekasi", "bandung", "semarang",
+          "yogyakarta", "surabaya", "malang", "bali", "denpasar", "medan", "palembang", "lampung"
+        ]
+      },
+      firstmedia: {
+        isp_name: "First Media",
+        badge: "WiFi + TV Kabel",
+        color: "bg-slate-800",
+        package_info: "Mulai 50 Mbps - 250 Mbps • Paket Combo Internet & TV",
+        regions: [
+          "jakarta", "bogor", "depok", "tangerang", "bekasi", "bandung", "semarang",
+          "solo", "surakarta", "yogyakarta", "surabaya", "sidoarjo", "malang", "bali",
+          "medan", "batam"
+        ]
+      }
+    };
+
+    // Kota-kota besar penanda awal di peta Indonesia agar peta langsung terlihat hidup
+    const MAJOR_HUBS = [
+      { name: "Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi)", lat: -6.2088, lng: 106.8456 },
+      { name: "Bandung Raya & Jawa Barat", lat: -6.9175, lng: 107.6191 },
+      { name: "Semarang, Kendal & Jawa Tengah Utara", lat: -6.9667, lng: 110.4167 },
+      { name: "Solo Raya & Yogyakarta", lat: -7.5755, lng: 110.8243 },
+      { name: "Surabaya, Sidoarjo & Malang", lat: -7.2575, lng: 112.7521 },
+      { name: "Denpasar & Bali", lat: -8.6705, lng: 115.2126 },
+      { name: "Medan & Sumatera Utara", lat: 3.5952, lng: 98.6722 },
+      { name: "Pekanbaru & Batam", lat: 0.5071, lng: 101.4478 },
+      { name: "Palembang & Bandar Lampung", lat: -2.9761, lng: 104.7754 },
+      { name: "Pontianak & Kalimantan Barat", lat: -0.0263, lng: 109.3425 },
+      { name: "Balikpapan, Samarinda & Banjarmasin", lat: -1.2379, lng: 116.8529 },
+      { name: "Makassar & Sulawesi Selatan", lat: -5.1477, lng: 119.4327 },
+      { name: "Manado & Sulawesi Utara", lat: 1.4748, lng: 124.8421 },
+      { name: "Mataram & Lombok", lat: -8.5833, lng: 116.1167 },
+      { name: "Jayapura & Papua", lat: -2.5916, lng: 140.6690 }
+    ];
+
+    // Inisialisasi Peta (Zoom Nasional Indonesia)
+    const map = L.map('map', { zoomControl: false }).setView([-2.5489, 118.0149], 5);
     L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
+    // Tampilkan pin hub kota besar nasional yang langsung bisa diklik
+    MAJOR_HUBS.forEach(hub => {
+      const marker = L.circleMarker([hub.lat, hub.lng], {
+        radius: 7,
+        fillColor: "#2563eb",
+        color: "#ffffff",
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.9
+      }).addTo(map);
+
+      marker.bindTooltip(hub.name, { direction: 'top' });
+      marker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        map.setView([hub.lat, hub.lng], 12);
+        handlePinSelection(hub.lat, hub.lng, hub.name);
+      });
+    });
+
     let allCoverageNodes = [];
     let userPinMarker = null;
     let coverageLayerGroup = L.layerGroup().addTo(map);
-    let currentPinCoords = { lat: -7.150975, lng: 110.140259 };
-    let selectedExistingNode = null;
+    let currentPinCoords = { lat: -6.2088, lng: 106.8456 };
 
-    // Sinkronisasi Real-Time dari Firebase
+    // Sinkronisasi Real-Time titik khusus dari Firebase
     onValue(coverageRef, (snapshot) => {
       allCoverageNodes = [];
       coverageLayerGroup.clearLayers();
@@ -194,26 +310,22 @@
           const item = { id: key, ...data[key] };
           allCoverageNodes.push(item);
 
-          const offersList = item.offers ? Object.values(item.offers) : [];
-          const hasOffers = offersList.length > 0;
-
           const circle = L.circle([item.lat, item.lng], {
-            color: hasOffers ? '#2563eb' : '#10b981',
-            fillColor: hasOffers ? '#3b82f6' : '#34d399',
-            fillOpacity: 0.2,
+            color: '#10b981',
+            fillColor: '#34d399',
+            fillOpacity: 0.25,
             weight: 1.5,
-            radius: item.radius_m || 450
+            radius: item.radius_m || 500
           }).addTo(coverageLayerGroup);
 
           circle.on('click', (e) => {
             L.DomEvent.stopPropagation(e);
-            handlePinSelection(e.latlng.lat, e.latlng.lng);
+            handlePinSelection(e.latlng.lat, e.latlng.lng, item.area_name);
           });
         });
       }
     });
 
-    // Rumus Haversine menghitung jarak dalam meter
     function getDistanceMeter(lat1, lon1, lat2, lon2) {
       const R = 6371e3;
       const p1 = lat1 * Math.PI / 180;
@@ -226,88 +338,124 @@
       return R * c;
     }
 
-    // Handler saat user mengeklik / pin lokasi di peta
-    function handlePinSelection(lat, lng) {
+    // Reverse Geocoding untuk mendeteksi nama Desa/Kecamatan/Kota/Provinsi dari titik pin
+    async function getRegionInfo(lat, lng) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=14&addressdetails=1`);
+        const data = await res.json();
+        if (data && data.address) {
+          const a = data.address;
+          const sub = a.village || a.suburb || a.town || a.city_district || "";
+          const city = a.city || a.county || a.regency || "";
+          const state = a.state || "";
+          const fullLabel = [sub, city, state].filter(Boolean).join(", ");
+          return {
+            label: fullLabel || data.display_name.split(",").slice(0, 3).join(","),
+            searchText: `${sub} ${city} ${state}`.toLowerCase()
+          };
+        }
+      } catch (e) {
+        // Fallback jika API lambat
+      }
+      return { label: "Wilayah Indonesia", searchText: "indonesia" };
+    }
+
+    // Handler utama saat user mengeklik peta di mana saja di Indonesia
+    async function handlePinSelection(lat, lng, presetTitle = null) {
       currentPinCoords = { lat, lng };
       if (userPinMarker) map.removeLayer(userPinMarker);
       userPinMarker = L.marker([lat, lng]).addTo(map);
 
-      document.getElementById('selectedCoords').textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-      
-      // Cari semua titik coverage yang mencakup koordinat pin user
-      const matchedNodes = allCoverageNodes.filter(node => {
-        const dist = getDistanceMeter(lat, lng, node.lat, node.lng);
-        return dist <= (node.radius_m || 450);
-      });
-
       const container = document.getElementById('ispListContainer');
       const titleEl = document.getElementById('selectedAreaTitle');
-      container.innerHTML = '';
-      selectedExistingNode = matchedNodes.length > 0 ? matchedNodes[0] : null;
-
-      if (matchedNodes.length > 0) {
-        titleEl.textContent = matchedNodes[0].area_name || 'Area Terjangkau';
-        let allOffers = [];
-
-        matchedNodes.forEach(node => {
-          if (node.offers) {
-            const list = Array.isArray(node.offers) ? node.offers : Object.values(node.offers);
-            list.forEach(o => allOffers.push({ ...o, area_name: node.area_name }));
-          }
-        });
-
-        if (allOffers.length > 0) {
-          allOffers.forEach(offer => {
-            const gmapsLink = `https://www.google.com/maps?q=${lat},${lng}`;
-            const waText = `Halo kak ${offer.sales_name}, saya cek di CariISP.id lokasi saya ter-cover *${offer.isp_name}*. Mohon info paket & pemasangan di titik ini: ${gmapsLink}`;
-            const waUrl = `https://wa.me/${offer.whatsapp}?text=${encodeURIComponent(waText)}`;
-
-            container.innerHTML += `
-              <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/80 hover:border-blue-300 transition">
-                <div class="flex justify-between items-start gap-2">
-                  <div>
-                    <span class="font-bold text-slate-900 text-sm">${offer.isp_name}</span>
-                    <p class="text-xs text-slate-700 mt-0.5 font-medium">${offer.package_info}</p>
-                    <p class="text-[11px] text-slate-400 mt-1">Sales: ${offer.sales_name} • Zona: ${offer.area_name}</p>
-                  </div>
-                  <span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">Ter-cover</span>
-                </div>
-                <a href="${waUrl}" target="_blank" class="mt-2.5 w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 rounded-lg flex items-center justify-center gap-1.5 transition">
-                  <span>Hubungi Sales (${offer.sales_name})</span>
-                </a>
-              </div>
-            `;
-          });
-
-          container.innerHTML += `
-            <div class="pt-1 text-center">
-              <button onclick="openAddModal()" class="text-xs text-blue-600 hover:underline font-medium">+ Tambah ISP lain yang juga masuk area ini</button>
-            </div>
-          `;
-        } else {
-          container.innerHTML = `
-            <div class="text-center py-4">
-              <p class="text-xs text-slate-600">Area <b>${matchedNodes[0].area_name}</b> sudah terpetakan, namun belum ada kontak sales ISP yang terdaftar di sini.</p>
-              <button onclick="openAddModal()" class="mt-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">+ Daftarkan ISP di Area Ini</button>
-            </div>
-          `;
-        }
-      } else {
-        titleEl.textContent = 'Belum Ada Data ISP di Titik Ini';
-        container.innerHTML = `
-          <div class="text-center py-4">
-            <p class="text-xs text-slate-600">Belum ada jaringan WiFi/ISP yang dilaporkan di titik pin ini.</p>
-            <button onclick="openAddModal()" class="mt-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">+ Laporkan Coverage di Titik Ini</button>
-          </div>
-        `;
-      }
-
+      document.getElementById('selectedCoords').textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      
+      titleEl.textContent = presetTitle || "Mendeteksi wilayah...";
+      container.innerHTML = `<div class="py-6 text-center text-xs text-slate-500">Mengecek jaringan WiFi & ISP tersedia di titik ini...</div>`;
       document.getElementById('resultPanel').classList.remove('hidden');
+
+      // 1. Deteksi nama wilayah secara otomatis
+      const region = await getRegionInfo(lat, lng);
+      const finalAreaTitle = presetTitle || region.label;
+      titleEl.textContent = finalAreaTitle;
+
+      const gmapsLink = `https://www.google.com/maps?q=${lat},${lng}`;
+      let htmlCards = "";
+
+      // 2. Cek apakah ada data spesifik perumahan/DP di Firebase
+      const matchedNodes = allCoverageNodes.filter(node => getDistanceMeter(lat, lng, node.lat, node.lng) <= (node.radius_m || 500));
+      const addedIspNames = new Set();
+
+      matchedNodes.forEach(node => {
+        if (node.offers) {
+          const list = Array.isArray(node.offers) ? node.offers : Object.values(node.offers);
+          list.forEach(offer => {
+            addedIspNames.add(offer.isp_name.toLowerCase());
+            const waNumber = offer.whatsapp || DEFAULT_SALES_WA;
+            const salesName = offer.sales_name || DEFAULT_SALES_NAME;
+            const waText = `Halo kak ${salesName}, saya cek di CariISP.id lokasi saya di *${finalAreaTitle}* ter-cover *${offer.isp_name}*. Mohon info paket & pemasangan di titik ini: ${gmapsLink}`;
+            const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`;
+
+            htmlCards += renderIspCard({
+              isp_name: offer.isp_name,
+              badge: "Terverifikasi Lokal",
+              badgeColor: "bg-emerald-100 text-emerald-700",
+              package_info: offer.package_info,
+              sub_info: `Zona: ${node.area_name} • Sales: ${salesName}`,
+              waUrl,
+              waDisplay: waNumber
+            });
+          });
+        }
+      });
+
+      // 3. Cocokkan otomatis dengan Database Cakupan ISP Nasional Se-Indonesia
+      Object.values(NATIONAL_ISP_CATALOG).forEach(isp => {
+        // Hindari duplikat jika sudah tampil dari Firebase
+        const alreadyShown = Array.from(addedIspNames).some(name => name.includes(isp.isp_name.split(" ")[0].toLowerCase()));
+        if (alreadyShown) return;
+
+        const isCovered = isp.regions.includes("all") || isp.regions.some(kw => region.searchText.includes(kw));
+        if (isCovered) {
+          const waText = `Halo kak, saya cek di CariISP.id lokasi saya di *${finalAreaTitle}* ter-cover *${isp.isp_name}*. Mohon info paket & promo pemasangan di titik ini: ${gmapsLink}`;
+          const waUrl = `https://wa.me/${DEFAULT_SALES_WA}?text=${encodeURIComponent(waText)}`;
+
+          htmlCards += renderIspCard({
+            isp_name: isp.isp_name,
+            badge: isp.badge,
+            badgeColor: "bg-blue-50 text-blue-700",
+            package_info: isp.package_info,
+            sub_info: `Area: ${finalAreaTitle}`,
+            waUrl,
+            waDisplay: "0851-3858-4689"
+          });
+        }
+      });
+
+      container.innerHTML = htmlCards;
+    }
+
+    function renderIspCard({ isp_name, badge, badgeColor, package_info, sub_info, waUrl, waDisplay }) {
+      return `
+        <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/80 hover:border-blue-400 transition">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <span class="font-bold text-slate-900 text-sm">${isp_name}</span>
+              <p class="text-xs text-slate-700 mt-0.5 font-medium">${package_info}</p>
+              <p class="text-[11px] text-slate-500 mt-1">${sub_info}</p>
+            </div>
+            <span class="${badgeColor} text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">${badge}</span>
+          </div>
+          <a href="${waUrl}" target="_blank" rel="noopener" class="mt-2.5 w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2.5 rounded-lg flex items-center justify-center gap-1.5 shadow-sm transition">
+            <span>Hubungi Sales (${waDisplay})</span>
+          </a>
+        </div>
+      `;
     }
 
     map.on('click', (e) => handlePinSelection(e.latlng.lat, e.latlng.lng));
 
-    // Pencarian Nama Lokasi (Nominatim OpenStreetMap)
+    // Pencarian Nama Lokasi Se-Indonesia
     window.searchLocation = async (e) => {
       e.preventDefault();
       const q = document.getElementById('searchQuery').value.trim();
@@ -343,11 +491,7 @@
     window.openAddModal = () => {
       document.getElementById('inputLat').value = currentPinCoords.lat.toFixed(6);
       document.getElementById('inputLng').value = currentPinCoords.lng.toFixed(6);
-      if (selectedExistingNode && selectedExistingNode.area_name) {
-        document.getElementById('inputAreaName').value = selectedExistingNode.area_name;
-      } else {
-        document.getElementById('inputAreaName').value = '';
-      }
+      document.getElementById('inputWa').value = DEFAULT_SALES_WA;
       document.getElementById('addModal').classList.remove('hidden');
       document.getElementById('addModal').classList.add('flex');
     };
@@ -357,7 +501,7 @@
       document.getElementById('addModal').classList.remove('flex');
     };
 
-    // Simpan / Gabung Data ISP ke Firebase
+    // Simpan Titik Khusus Baru ke Firebase
     window.saveCoveragePoint = async (e) => {
       e.preventDefault();
       const btn = document.getElementById('btnSubmit');
@@ -373,134 +517,36 @@
         isp_name: document.getElementById('inputIspName').value,
         package_info: document.getElementById('inputPackage').value.trim(),
         sales_name: document.getElementById('inputSalesName').value.trim(),
-        whatsapp: document.getElementById('inputWa').value.replace(/[^0-9]/g, ''),
+        whatsapp: document.getElementById('inputWa').value.replace(/[^0-9]/g, '') || DEFAULT_SALES_WA,
         created_at: Date.now()
       };
 
       try {
-        // Cek apakah sudah ada node area dalam jarak < 120m agar offer digabung ke node yang sama
         const nearbyNode = allCoverageNodes.find(n => getDistanceMeter(lat, lng, n.lat, n.lng) < 120);
-
         if (nearbyNode) {
-          const offersNodeRef = ref(db, `coverage_nodes/${nearbyNode.id}/offers`);
-          await push(offersNodeRef, newOffer);
+          await push(ref(db, `coverage_nodes/${nearbyNode.id}/offers`), newOffer);
         } else {
           const newNodeRef = await push(coverageRef, {
             area_name: areaName,
             lat,
             lng,
             radius_m: radiusM,
-            source: 'sales_registered'
+            source: 'custom_pin'
           });
-          const offersNodeRef = ref(db, `coverage_nodes/${newNodeRef.key}/offers`);
-          await push(offersNodeRef, newOffer);
+          await push(ref(db, `coverage_nodes/${newNodeRef.key}/offers`), newOffer);
         }
 
         closeAddModal();
         document.getElementById('coverageForm').reset();
-        setTimeout(() => handlePinSelection(lat, lng), 300);
+        setTimeout(() => handlePinSelection(lat, lng, areaName), 300);
       } catch (err) {
         alert('Gagal menyimpan ke Firebase: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Simpan ke Peta Coverage';
+        btn.textContent = 'Simpan ke Database Peta';
       }
     };
 
-    // Auto-Seed Titik Perumahan & Desa dari OpenStreetMap (Overpass API)
-    window.autoSeedArea = async () => {
-      const bounds = map.getBounds();
-      const bbox = `${bounds.getSouth()},${bounds.getWest()},${bounds.getNorth()},${bounds.getEast()}`;
-      const btn = document.getElementById('btnSeed');
-      btn.disabled = true;
-      btn.innerHTML = `<span>Menarik Data...</span>`;
-
-      const query = `[out:json][timeout:15];(way["landuse"="residential"]["name"](${bbox});node["place"~"village|hamlet|suburb"]["name"](${bbox}););out center 30;`;
-      
-      try {
-        const res = await fetch('https://overpass-api.de/api/interpreter', {
-          method: 'POST',
-          body: query
-        });
-        const json = await res.json();
-        const elements = json.elements || [];
-        
-        if (elements.length === 0) {
-          alert('Tidak ditemukan data nama perumahan/desa di tampilan peta ini. Coba geser atau perkecil zoom sedikit.');
-        } else {
-          let addedCount = 0;
-          for (const el of elements) {
-            const lat = el.lat || (el.center && el.center.lat);
-            const lng = el.lon || (el.center && el.center.lon);
-            const name = el.tags && el.tags.name;
-            if (lat && lng && name) {
-              const exists = allCoverageNodes.some(n => getDistanceMeter(lat, lng, n.lat, n.lng) < 150);
-              if (!exists) {
-                await push(coverageRef, {
-                  area_name: name,
-                  lat,
-                  lng,
-                  radius_m: 450,
-                  source: 'osm_auto_seed'
-                });
-                addedCount++;
-              }
-            }
-          }
-          alert(`Berhasil menarik ${addedCount} titik perumahan/desa baru ke Firebase!`);
-        }
-      } catch (err) {
-        alert('Gagal menarik data otomatis: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Auto-Isi Area</span>`;
-        lucide.createIcons();
-      }
-    };
-
-    // Deteksi Otomatis ISP Pengunjung (Passive Crowdsourcing)
-    async function detectVisitorIsp() {
-      try {
-        if (sessionStorage.getItem('isp_detected')) return;
-        const res = await fetch('https://ipwho.is/');
-        const info = await res.json();
-        if (!info.success || !info.connection || !info.connection.isp) return;
-
-        const rawIsp = info.connection.isp.toLowerCase();
-        let detectedBrand = null;
-        if (rawIsp.includes('telkom')) detectedBrand = 'IndiHome';
-        else if (rawIsp.includes('supra primatama') || rawIsp.includes('biznet')) detectedBrand = 'Biznet Home';
-        else if (rawIsp.includes('eka mas') || rawIsp.includes('myrepublic')) detectedBrand = 'MyRepublic';
-        else if (rawIsp.includes('indonesia comnets') || rawIsp.includes('icon')) detectedBrand = 'Iconnet';
-        else if (rawIsp.includes('xl axiata')) detectedBrand = 'XL Satu';
-        else if (rawIsp.includes('cyberindo') || rawIsp.includes('cbn')) detectedBrand = 'CBN Fiber';
-
-        if (detectedBrand && info.latitude && info.longitude) {
-          sessionStorage.setItem('isp_detected', '1');
-          const nearbyNode = allCoverageNodes.find(n => getDistanceMeter(info.latitude, info.longitude, n.lat, n.lng) < 500);
-          if (!nearbyNode) {
-            const newNodeRef = await push(coverageRef, {
-              area_name: `${info.city || 'Area'} (Terdeteksi Otomatis)`,
-              lat: info.latitude,
-              lng: info.longitude,
-              radius_m: 600,
-              source: 'auto_ip_telemetry'
-            });
-            await push(ref(db, `coverage_nodes/${newNodeRef.key}/offers`), {
-              isp_name: detectedBrand,
-              package_info: 'Jaringan aktif terdeteksi di area ini',
-              sales_name: 'Admin Info',
-              whatsapp: '6280000000000',
-              created_at: Date.now()
-            });
-          }
-        }
-      } catch (e) {
-        // Abaikan jika diblokir adblocker
-      }
-    }
-
-    setTimeout(detectVisitorIsp, 3000);
     lucide.createIcons();
   </script>
 </body>
