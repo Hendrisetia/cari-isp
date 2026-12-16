@@ -3,817 +3,487 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CariWiFi.id — Bandingkan & Temukan Layanan Internet Terbaik</title>
+  <title>CariISP Kendal - Cek Jangkauan WiFi & Fiber Kabupaten Kendal</title>
+  <meta name="description" content="Cek ketersediaan jaringan WiFi Fiber dan Wireless (Biznet Home, XL SATU, Internet Rakyat, IndiHome, ICONNET) di seluruh kecamatan & desa Kabupaten Kendal." />
+  
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
   <style>
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #f8fafc;
-    }
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 999px;
+    #map { height: 520px; width: 100%; z-index: 1; }
+    @media (max-width: 768px) { #map { height: 380px; } }
+    .custom-popup .leaflet-popup-content-wrapper {
+      border-radius: 12px;
+      padding: 4px;
     }
   </style>
 </head>
-<body class="text-slate-800 antialiased">
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
 
-  <!-- Navbar -->
-  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
-          </svg>
+        <div class="bg-blue-500/20 p-2 rounded-xl border border-blue-400/30">
+          <i data-lucide="wifi" class="w-6 h-6 text-cyan-300"></i>
         </div>
-        <span class="text-xl font-extrabold tracking-tight text-slate-900">Cari<span class="text-blue-600">WiFi</span>.id</span>
+        <div>
+          <h1 class="font-bold text-lg leading-tight tracking-tight">CariISP <span class="text-cyan-300">Kendal</span></h1>
+          <p class="text-[11px] text-blue-200">Peta Jangkauan WiFi Kabupaten Kendal</p>
+        </div>
       </div>
-      <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-        <a href="#katalog" class="hover:text-blue-600 transition">Semua Paket</a>
-        <a href="#panduan" class="hover:text-blue-600 transition">Panduan Kecepatan</a>
-        <button onclick="openCoverageModal()" class="text-blue-600 font-semibold hover:underline">Cek Jangkauan Area</button>
+      <div class="flex items-center gap-2">
+        <a href="admin.html" class="hidden sm:inline-flex items-center gap-1 text-xs text-blue-200 hover:text-white px-2.5 py-2 rounded-lg border border-blue-400/30 transition">
+          <i data-lucide="shield" class="w-3.5 h-3.5"></i> Admin
+        </a>
+        <a href="https://wa.me/6288801952918?text=Halo%20Admin%20CariISP%20Kendal,%20saya%20mau%20cek%20jangkauan%20WiFi%20di%20lokasi%20saya." 
+           target="_blank"
+           class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition shadow-sm">
+          <i data-lucide="message-circle" class="w-4 h-4"></i>
+          <span>Tanya Sales Kendal</span>
+        </a>
       </div>
-      <button onclick="openCompareModal()" id="navCompareBtn" class="relative inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
-        <span>Bandingkan</span>
-        <span id="compareBadge" class="px-2 py-0.5 text-xs rounded-full bg-blue-500 text-white font-bold">0</span>
-      </button>
     </div>
   </header>
 
-  <!-- Hero Section -->
-  <section class="relative bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-900 text-white py-14 sm:py-20 overflow-hidden">
-    <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 24px 24px;"></div>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-      <span class="inline-block px-3.5 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold uppercase tracking-wider mb-4">
-        Perbandingan ISP Indonesia 2026
-      </span>
-      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight max-w-3xl mx-auto leading-tight">
-        Temukan WiFi Rumah & Bisnis Paling Pas di Kotamu
-      </h1>
-      <p class="mt-4 text-blue-100/90 max-w-2xl mx-auto text-base sm:text-lg">
-        Bandingkan kecepatan, harga bulanan, FUP, hingga biaya pasang dari berbagai penyedia internet fiber optik dalam satu layar.
-      </p>
+  <!-- Hero & Quick Filter -->
+  <section class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-6">
+      <div class="max-w-3xl mb-5">
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-blue-50 text-blue-700 px-3 py-1 rounded-full border border-blue-200 mb-2">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Khusus Area Kabupaten Kendal & Sekitarnya
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          Cek Provider WiFi yang Masuk ke Desa Anda
+        </h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Pilih kecamatan atau klik titik pada peta untuk melihat jaringan Fiber Optik maupun Wireless FWA yang tersedia di wilayah Anda.
+        </p>
+      </div>
 
-      <!-- Search & Location Bar -->
-      <div class="mt-8 max-w-4xl mx-auto bg-white rounded-2xl p-2.5 shadow-xl text-slate-800 flex flex-col sm:flex-row gap-2">
-        <div class="flex items-center gap-2.5 px-3 py-2 sm:w-56 border-b sm:border-b-0 sm:border-r border-slate-200">
-          <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <select id="citySelect" onchange="applyFilters()" class="w-full bg-transparent text-sm font-semibold text-slate-800 focus:outline-none">
-            <option value="all">Semua Kota</option>
-            <option value="Jakarta">Jabodetabek</option>
-            <option value="Surakarta">Surakarta (Solo)</option>
-            <option value="Bandung">Bandung</option>
-            <option value="Surabaya">Surabaya</option>
-            <option value="Yogyakarta">Yogyakarta</option>
-            <option value="Semarang">Semarang</option>
-            <option value="Medan">Medan</option>
-            <option value="Bali">Denpasar & Badung</option>
+      <!-- Filter Controls -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-100 p-3.5 rounded-2xl border border-slate-200">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cari Desa / Alamat</label>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+            <input type="text" id="searchInput" placeholder="Contoh: Montongsari, Weleri..." 
+                   class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Pilih Kecamatan</label>
+          <select id="kecamatanFilter" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">Semua Kecamatan di Kendal</option>
+            <optgroup label="Pantura Barat (Weleri & Sekitar)">
+              <option value="Weleri">Weleri</option>
+              <option value="Rowosari">Rowosari</option>
+              <option value="Ringinarum">Ringinarum</option>
+              <option value="Gemuh">Gemuh</option>
+              <option value="Cepiring">Cepiring</option>
+              <option value="Kangkung">Kangkung</option>
+            </optgroup>
+            <optgroup label="Kendal Kota & Kaliwungu">
+              <option value="Kendal">Kota Kendal</option>
+              <option value="Patebon">Patebon</option>
+              <option value="Pegandon">Pegandon</option>
+              <option value="Ngampel">Ngampel</option>
+              <option value="Kaliwungu">Kaliwungu</option>
+              <option value="Kaliwungu Selatan">Kaliwungu Selatan</option>
+              <option value="Brangsong">Brangsong</option>
+            </optgroup>
+            <optgroup label="Kendal Selatan (Atas)">
+              <option value="Sukorejo">Sukorejo</option>
+              <option value="Pageruyung">Pageruyung</option>
+              <option value="Patean">Patean</option>
+              <option value="Plantungan">Plantungan</option>
+              <option value="Boja">Boja</option>
+              <option value="Limbangan">Limbangan</option>
+              <option value="Singorojo">Singorojo</option>
+            </optgroup>
           </select>
         </div>
 
-        <div class="flex-1 flex items-center gap-2.5 px-3 py-2">
-          <svg class="w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input id="searchInput" oninput="applyFilters()" type="text" placeholder="Cari provider, paket gaming, WFH, atau kecepatan (mis. 100 Mbps)..." class="w-full text-sm focus:outline-none placeholder:text-slate-400" />
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Filter Provider</label>
+          <select id="providerFilter" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">Semua Provider</option>
+            <option value="Biznet Home">Biznet Home (Fiber)</option>
+            <option value="XL SATU Fiber">XL SATU Fiber</option>
+            <option value="XL SATU FWA">XL SATU FWA (Wireless)</option>
+            <option value="Internet Rakyat">Internet Rakyat</option>
+            <option value="IndiHome">IndiHome</option>
+            <option value="ICONNET">ICONNET</option>
+            <option value="MyRepublic">MyRepublic</option>
+          </select>
         </div>
 
-        <button onclick="applyFilters()" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition shrink-0 shadow-sm">
-          Cari Layanan
-        </button>
-      </div>
-
-      <!-- Quick Category Pills -->
-      <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
-        <span class="text-blue-200 mr-1">Kebutuhan Populer:</span>
-        <button onclick="quickFilter('hemat')" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 transition">💸 Hemat & Kost</button>
-        <button onclick="quickFilter('wfh')" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 transition">💻 WFH & Keluarga</button>
-        <button onclick="quickFilter('gaming')" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 transition">🎮 Gaming & Streaming 4K</button>
-        <button onclick="quickFilter('nofup')" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 transition">♾️ Tanpa FUP (True Unlimited)</button>
+        <div class="flex items-end">
+          <button onclick="locateUser()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm py-2 px-4 rounded-xl flex items-center justify-center gap-2 transition shadow-sm">
+            <i data-lucide="crosshair" class="w-4 h-4"></i>
+            <span>Cek Lokasi Saya (GPS)</span>
+          </button>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Main Content -->
-  <main id="katalog" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-    <div class="flex flex-col lg:flex-row gap-8">
+  <!-- Main Content: Map + List -->
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-slate-600">
+      <div class="flex items-center gap-2">
+        <span id="dbStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-medium">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Menghubungkan ke Firebase...
+        </span>
+        <span id="nodeCountText" class="font-semibold text-slate-700">Memuat titik jangkauan...</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span> Fiber Ready</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> FWA / Wireless</span>
+      </div>
+    </div>
 
-      <!-- Sidebar Filter -->
-      <aside class="w-full lg:w-72 shrink-0 space-y-6">
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="font-bold text-slate-900">Filter Paket</h2>
-            <button onclick="resetFilters()" class="text-xs font-semibold text-blue-600 hover:underline">Reset</button>
-          </div>
-
-          <!-- Provider Filter -->
-          <div class="mb-5">
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Provider ISP</label>
-            <div id="providerCheckboxes" class="space-y-2 text-sm">
-              <!-- Populated by JS -->
-            </div>
-          </div>
-
-          <!-- Speed Filter -->
-          <div class="mb-5 pt-4 border-t border-slate-100">
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Kecepatan Minimal</label>
-            <select id="minSpeedSelect" onchange="applyFilters()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium focus:outline-none focus:border-blue-500">
-              <option value="0">Semua Kecepatan</option>
-              <option value="30">Minimal 30 Mbps</option>
-              <option value="50">Minimal 50 Mbps</option>
-              <option value="100">Minimal 100 Mbps</option>
-              <option value="200">Minimal 200 Mbps</option>
-            </select>
-          </div>
-
-          <!-- Price Range -->
-          <div class="mb-5 pt-4 border-t border-slate-100">
-            <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-              <span>Maks. Harga / Bln</span>
-              <span id="priceLabel" class="text-blue-600">Rp 1.000.000</span>
-            </div>
-            <input id="maxPriceRange" type="range" min="200000" max="1000000" step="50000" value="1000000" oninput="updatePriceLabel(); applyFilters()" class="w-full accent-blue-600 cursor-pointer" />
-            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
-              <span>Rp 200rb</span>
-              <span>Rp 1jt</span>
-            </div>
-          </div>
-
-          <!-- FUP & Free Install -->
-          <div class="pt-4 border-t border-slate-100 space-y-2.5 text-sm">
-            <label class="flex items-center gap-2.5 cursor-pointer">
-              <input id="noFupCheck" type="checkbox" onchange="applyFilters()" class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4" />
-              <span class="font-medium text-slate-700">Tanpa FUP (Unlimited)</span>
-            </label>
-            <label class="flex items-center gap-2.5 cursor-pointer">
-              <input id="freeInstallCheck" type="checkbox" onchange="applyFilters()" class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4" />
-              <span class="font-medium text-slate-700">Gratis Biaya Pasang</span>
-            </label>
-          </div>
-        </div>
-
-        <!-- Speed Guide Card -->
-        <div id="panduan" class="bg-blue-50 rounded-2xl p-5 border border-blue-100">
-          <h3 class="font-bold text-blue-950 text-sm mb-2">💡 Bingung Pilih Kecepatan?</h3>
-          <ul class="text-xs text-blue-900/80 space-y-2 leading-relaxed">
-            <li><strong>30 – 50 Mbps:</strong> Ideal untuk 1–4 perangkat (browsing, medsos, streaming HD).</li>
-            <li><strong>75 – 100 Mbps:</strong> Pas untuk WFH, Zoom meeting, dan 5–8 perangkat aktif.</li>
-            <li><strong>150+ Mbps:</strong> Cocok untuk keluarga besar, gaming latensi rendah, & 4K streaming.</li>
-          </ul>
-        </div>
-      </aside>
-
-      <!-- Results Grid -->
-      <div class="flex-1">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">
-              Menampilkan <span id="resultCount" class="text-blue-600">0</span> Paket WiFi
-            </h2>
-            <p id="activeLocationText" class="text-xs text-slate-500">Tersedia di seluruh area jangkauan</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-500 font-medium">Urutkan:</span>
-            <select id="sortSelect" onchange="applyFilters()" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none">
-              <option value="recommended">Rekomendasi Terbaik</option>
-              <option value="price-asc">Harga Termurah</option>
-              <option value="price-desc">Harga Tertinggi</option>
-              <option value="speed-desc">Kecepatan Tertinggi</option>
-              <option value="value">Paling Hemat per Mbps</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Cards Container -->
-        <div id="packagesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <!-- Cards rendered by JS -->
-        </div>
-
-        <!-- Empty State -->
-        <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center">
-          <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">📡</div>
-          <h3 class="font-bold text-slate-900 text-base">Tidak ada paket yang cocok</h3>
-          <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">Coba ubah lokasi kota, naikkan batas harga maksimal, atau reset filter pencarianmu.</p>
-          <button onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition">Reset Semua Filter</button>
-        </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div id="map"></div>
       </div>
 
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col max-h-[520px]">
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+            <i data-lucide="list-checks" class="w-4 h-4 text-blue-600"></i> Daftar Area Terjangkau
+          </h3>
+          <button onclick="resetFilters()" class="text-xs text-blue-600 hover:underline font-medium">Reset</button>
+        </div>
+        <div id="locationList" class="p-3 overflow-y-auto space-y-2.5 flex-1"></div>
+      </div>
     </div>
+
+    <!-- Katalog Paket Populer di Kendal -->
+    <section class="mt-10">
+      <div class="mb-4">
+        <h3 class="text-xl font-bold text-slate-900">Rekomendasi Paket WiFi Area Kabupaten Kendal</h3>
+        <p class="text-xs sm:text-sm text-slate-500">Harga & promo menyesuaikan area cakupan jaringan (Fiber Optik & Wireless FWA).</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-blue-400 transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-blue-50 text-blue-700">Biznet Home</span>
+              <span class="text-xs text-slate-400">Jalur Pantura & Kota</span>
+            </div>
+            <h4 class="text-lg font-extrabold text-slate-900">Home 0D — 100 Mbps</h4>
+            <p class="text-xs text-slate-500 mt-1">Cocok untuk keluarga, streaming 4K, WFH, dan gaming stabil full fiber optik.</p>
+            <ul class="mt-3 space-y-1.5 text-xs text-slate-700">
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Upload & Download Simetris</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Tanpa FUP (Unlimited Kuota)</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Support Area Weleri, Kota Kendal, Kaliwungu</li>
+            </ul>
+          </div>
+          <a href="https://wa.me/6288801952918?text=Halo,%20saya%20tertarik%20pasang%20Biznet%20Home%20di%20area%20Kabupaten%20Kendal.%20Bisa%20cek%20lokasi%20saya?" 
+             target="_blank"
+             class="mt-5 w-full bg-blue-700 hover:bg-blue-800 text-white text-center text-xs font-bold py-2.5 rounded-xl transition">
+            Cek ODP & Pasang Biznet
+          </a>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-indigo-400 transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700">XL SATU (Fiber & FWA)</span>
+              <span class="text-xs text-slate-400">Seluruh Kendal + Selatan</span>
+            </div>
+            <h4 class="text-lg font-extrabold text-slate-900">WiFi Rumah + Kuota HP</h4>
+            <p class="text-xs text-slate-500 mt-1">Tersedia versi Kabel Fiber maupun Wireless FWA untuk wilayah Kendal Selatan.</p>
+            <ul class="mt-3 space-y-1.5 text-xs text-slate-700">
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Bonus Kuota HP Sekeluarga</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Opsi FWA tanpa tarik kabel tiang</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Jangkauan luas hingga Boja, Sukorejo, Patean</li>
+            </ul>
+          </div>
+          <a href="https://wa.me/6288801952918?text=Halo,%20saya%20mau%20tanya%20paket%20XL%20SATU%20(Fiber%20/%20FWA)%20untuk%20area%20Kabupaten%20Kendal." 
+             target="_blank"
+             class="mt-5 w-full bg-indigo-700 hover:bg-indigo-800 text-white text-center text-xs font-bold py-2.5 rounded-xl transition">
+            Tanya Paket XL SATU
+          </a>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-emerald-400 transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700">Internet Rakyat</span>
+              <span class="text-xs text-slate-400">Solusi Ekonomis Desa</span>
+            </div>
+            <h4 class="text-lg font-extrabold text-slate-900">WiFi Unlimited Hemat</h4>
+            <p class="text-xs text-slate-500 mt-1">Solusi internet rumah praktis dan terjangkau untuk pemukiman desa di Kendal.</p>
+            <ul class="mt-3 space-y-1.5 text-xs text-slate-700">
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Biaya bulanan ramah di kantong</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Proses registrasi & pemasangan cepat</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Cocok untuk kebutuhan harian & UMKM</li>
+            </ul>
+          </div>
+          <a href="https://wa.me/6288801952918?text=Halo,%20saya%20mau%20cek%20ketersediaan%20Internet%20Rakyat%20di%20desa%20saya%20(Kab.%20Kendal)." 
+             target="_blank"
+             class="mt-5 w-full bg-emerald-600 hover:bg-emerald-700 text-white text-center text-xs font-bold py-2.5 rounded-xl transition">
+            Cek Cover Area Desa
+          </a>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- Floating Compare Bar -->
-  <div id="floatingCompareBar" class="fixed bottom-4 inset-x-4 z-40 max-w-3xl mx-auto bg-slate-900 text-white rounded-2xl px-5 py-3.5 shadow-2xl border border-slate-700 hidden items-center justify-between gap-4">
-    <div class="flex items-center gap-3 overflow-x-auto">
-      <span class="text-xs font-semibold text-slate-300 shrink-0">Perbandingan (<span id="floatCount">0</span>/3):</span>
-      <div id="floatItems" class="flex items-center gap-2 text-xs"></div>
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 text-xs py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>&copy; 2026 CariISP Kendal — Layanan Informasi & Pemasangan WiFi Kabupaten Kendal.</p>
+      <p>Kantor Area: Weleri, Kab. Kendal, Jawa Tengah</p>
     </div>
-    <div class="flex items-center gap-2 shrink-0">
-      <button onclick="clearCompare()" class="text-xs text-slate-400 hover:text-white px-2 py-1">Hapus</button>
-      <button onclick="openCompareModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold transition">Bandingkan Sekarang</button>
-    </div>
-  </div>
-
-  <!-- Modal: Compare Packages -->
-  <div id="compareModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="font-extrabold text-lg text-slate-900">Perbandingan Paket WiFi</h3>
-        <button onclick="closeCompareModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
-      </div>
-      <div id="compareTableContainer" class="p-6 overflow-auto custom-scrollbar">
-        <!-- Table injected by JS -->
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Order / Registration -->
-  <div id="orderModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Formulir Pemasangan</span>
-          <h3 id="orderModalTitle" class="font-extrabold text-lg text-slate-900">Daftar Paket WiFi</h3>
-        </div>
-        <button onclick="closeOrderModal()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">✕</button>
-      </div>
-      <form id="orderForm" onsubmit="submitOrder(event)" class="p-6 space-y-4">
-        <div id="orderSummaryBox" class="p-3.5 rounded-xl bg-blue-50 border border-blue-100 text-xs text-blue-950 flex justify-between items-center"></div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Sesuai KTP</label>
-          <input required type="text" placeholder="Contoh: Budi Santoso" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600" />
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp</label>
-            <input required type="tel" placeholder="081234567890" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Kota Pemasangan</label>
-            <input id="orderCityInput" required type="text" placeholder="Surakarta" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Lengkap Pemasangan</label>
-          <textarea required rows="2" placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600"></textarea>
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition shadow-md">
-          Cek ODP & Ajukan Pemasangan
-        </button>
-      </form>
-      <div id="orderSuccessBox" class="hidden p-8 text-center">
-        <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3 text-2xl font-bold">✓</div>
-        <h4 class="font-extrabold text-lg text-slate-900">Pengajuan Berhasil Dikirim!</h4>
-        <p class="text-sm text-slate-600 mt-1">Tim teknisi provider akan mengecek ketersediaan tiang ODP di alamatmu dan menghubungimu via WhatsApp dalam 1x24 jam.</p>
-        <button onclick="closeOrderModal()" class="mt-5 px-6 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold">Selesai</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Coverage Check -->
-  <div id="coverageModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="font-extrabold text-lg text-slate-900">Cek Jangkauan Fiber Optik</h3>
-        <button onclick="closeCoverageModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
-      </div>
-      <p class="text-xs text-slate-500 mb-4">Pilih kota dan masukkan nama kecamatan untuk melihat daftar ISP yang tersedia.</p>
-      <div class="space-y-3">
-        <select id="covCity" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium">
-          <option value="Jakarta">Jabodetabek</option>
-          <option value="Surakarta">Surakarta (Solo)</option>
-          <option value="Bandung">Bandung</option>
-          <option value="Surabaya">Surabaya</option>
-          <option value="Yogyakarta">Yogyakarta</option>
-          <option value="Semarang">Semarang</option>
-          <option value="Medan">Medan</option>
-          <option value="Bali">Denpasar & Badung</option>
-        </select>
-        <input id="covDistrict" type="text" placeholder="Masukkan Kecamatan (mis. Banjarsari, Laweyan)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-        <button onclick="runCoverageCheck()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">Cek Ketersediaan</button>
-      </div>
-      <div id="coverageResult" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"></div>
-    </div>
-  </div>
+  </footer>
 
   <script>
-    const wifiPackages = [
-      {
-        id: 1,
-        provider: "Biznet Home",
-        color: "bg-indigo-600",
-        name: "Biznet Home Internet 0D",
-        speed: 50,
-        uploadRatio: "1:1 Simetris",
-        price: 250000,
-        installFee: 0,
-        fup: "Tanpa FUP",
-        noFup: true,
-        badge: "Terlaris",
-        cities: ["Jakarta", "Surakarta", "Bandung", "Surabaya", "Yogyakarta", "Semarang", "Medan", "Bali"],
-        tags: ["hemat", "wfh", "nofup"],
-        features: ["Kecepatan Download & Upload 1:1", "Gratis Sewa Modem WiFi", "Cocok untuk 3–5 perangkat"]
-      },
-      {
-        id: 2,
-        provider: "Biznet Home",
-        color: "bg-indigo-600",
-        name: "Biznet Home Internet 1D",
-        speed: 150,
-        uploadRatio: "1:1 Simetris",
-        price: 375000,
-        installFee: 0,
-        fup: "Tanpa FUP",
-        noFup: true,
-        badge: "Best Value",
-        cities: ["Jakarta", "Surakarta", "Bandung", "Surabaya", "Yogyakarta", "Semarang", "Medan", "Bali"],
-        tags: ["wfh", "gaming", "nofup"],
-        features: ["Simetris 150 Mbps", "Latensi rendah untuk gaming", "Bebas kuota tanpa penurunan kecepatan"]
-      },
-      {
-        id: 3,
-        provider: "IndiHome",
-        color: "bg-red-600",
-        name: "JITU 1 - 50 Mbps",
-        speed: 50,
-        uploadRatio: "3:1",
-        price: 299000,
-        installFee: 150000,
-        fup: "FUP 1.500 GB",
-        noFup: false,
-        badge: "Jangkauan Terluas",
-        cities: ["Jakarta", "Surakarta", "Bandung", "Surabaya", "Yogyakarta", "Semarang", "Medan", "Bali"],
-        tags: ["hemat", "wfh"],
-        features: ["Jaringan luas hingga perumahan", "Gratis akses Disney+ Hotstar", "Layanan pelanggan 24/7"]
-      },
-      {
-        id: 4,
-        provider: "IndiHome",
-        color: "bg-red-600",
-        name: "JITU 1 - 100 Mbps",
-        speed: 100,
-        uploadRatio: "3:1",
-        price: 375000,
-        installFee: 0,
-        fup: "FUP 2.500 GB",
-        noFup: false,
-        badge: "Gratis Pasang",
-        cities: ["Jakarta", "Surakarta", "Bandung", "Surabaya", "Yogyakarta", "Semarang", "Medan", "Bali"],
-        tags: ["wfh", "gaming"],
-        features: ["Bonus bundling TV & OTT", "Gratis biaya instalasi promo", "Stabil untuk 6–10 perangkat"]
-      },
-      {
-        id: 5,
-        provider: "MyRepublic",
-        color: "bg-purple-600",
-        name: "Value 30 Mbps",
-        speed: 30,
-        uploadRatio: "1:1 Simetris",
-        price: 235000,
-        installFee: 0,
-        fup: "Tanpa FUP",
-        noFup: true,
-        badge: "Paling Hemat",
-        cities: ["Jakarta", "Surakarta", "Bandung", "Surabaya", "Semarang", "Medan"],
-        tags: ["hemat", "nofup"],
-        features: ["Harga flat termasuk sewa ONT", "Upload & download seimbang", "Custom routing server game"]
-      },
-      {
-        id: 6,
-        provider: "MyRepublic",
-        color: "bg-purple-600",
-        name: "Gamer 250 Mbps",
-        speed: 250,
-        uploadRatio: "1:1 Simetris",
-        price: 500000,
-        installFee: 0,
-        fup: "Tanpa FUP",
-        noFup: true,
-        badge: "Pro Gaming",
-        cities: ["Jakarta", "Surakarta", "Bandung", "Surabaya", "Semarang", "Medan"],
-        tags: ["gaming", "nofup"],
-        features: ["IP Public Static tersedia", "Routing langsung ke server game SG", "Router Dual-Band WiFi 6"]
-      },
-      {
-        id: 7,
-        provider: "First Media",
-        color: "bg-sky-600",
-        name: "Stream Value 75 Mbps",
-        speed: 75,
-        uploadRatio: "2:1",
-        price: 275000,
-        installFee: 0,
-        fup: "Tanpa FUP",
-        noFup: true,
-        badge: "Bonus Streaming",
-        cities: ["Jakarta", "Bandung", "Surabaya", "Medan", "Bali"],
-        tags: ["wfh", "nofup"],
-        features: ["Gratis langganan Catchplay+ & Viu", "True Unlimited tanpa batasan kuota", "Gratis biaya instalasi"]
-      },
-      {
-        id: 8,
-        provider: "Oxygen.id",
-        color: "bg-orange-600",
-        name: "Stream 100 Mbps",
-        speed: 100,
-        uploadRatio: "1:1 Simetris",
-        price: 306000,
-        installFee: 0,
-        fup: "Tanpa FUP",
-        noFup: true,
-        badge: "Harga Flat",
-        cities: ["Jakarta", "Bandung", "Surabaya", "Semarang", "Medan", "Bali"],
-        tags: ["wfh", "gaming", "nofup"],
-        features: ["100% Fiber Optic ke rumah", "Gratis perangkat ONT Dual Band", "Harga flat tanpa kenaikan tiba-tiba"]
-      },
-      {
-        id: 9,
-        provider: "ICONNET",
-        color: "bg-teal-600",
-        name: "ICONNET 35 Mbps",
-        speed: 35,
-        uploadRatio: "2:1",
-        price: 239000,
-        installFee: 250000,
-        fup: "Tanpa FUP",
-        noFup: true,
-        badge: "Jaringan PLN",
-        cities: ["Jakarta", "Surakarta", "Bandung", "Surabaya", "Yogyakarta", "Semarang", "Medan", "Bali"],
-        tags: ["hemat", "nofup"],
-        features: ["Memanfaatkan infrastruktur PLN", "Unlimited tanpa FUP", "Cocok untuk rumah tangga & kos"]
-      },
-      {
-        id: 10,
-        provider: "CBN Fiber",
-        color: "bg-blue-700",
-        name: "Fiber 100 Mbps",
-        speed: 100,
-        uploadRatio: "1:1 Simetris",
-        price: 329000,
-        installFee: 0,
-        fup: "Tanpa FUP",
-        noFup: true,
-        badge: "Stabil",
-        cities: ["Jakarta", "Bandung", "Surabaya", "Yogyakarta", "Semarang", "Medan", "Bali"],
-        tags: ["wfh", "gaming", "nofup"],
-        features: ["Kecepatan simetris 1:1", "Gratis akses Dens.TV", "Peering langsung ke data center lokal"]
-      }
+    lucide.createIcons();
+
+    // ==========================================
+    // 1. KONFIGURASI FIREBASE (cari-isp)
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBw7uwB80mprOvOGKy7WKSeo1quDkRJhiI",
+      authDomain: "cari-isp.firebaseapp.com",
+      databaseURL: "https://cari-isp-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "cari-isp",
+      storageBucket: "cari-isp.firebasestorage.app",
+      messagingSenderId: "709475063919",
+      appId: "1:709475063919:web:d231148f36f0b5b977159a",
+      measurementId: "G-6QMGPP66WH"
+    };
+
+    const SALES_WA = "6288801952918";
+
+    const fallbackKendalNodes = [
+      { id: "kdl-1", name: "Desa Montongsari", kecamatan: "Weleri", lat: -6.9685, lng: 110.0682, type: "fiber", providers: ["Biznet Home", "XL SATU Fiber", "IndiHome", "Internet Rakyat"], note: "ODP Aktif & Siap Pasang" },
+      { id: "kdl-2", name: "Desa Penyangkringan", kecamatan: "Weleri", lat: -6.9735, lng: 110.0725, type: "fiber", providers: ["Biznet Home", "XL SATU Fiber", "IndiHome"], note: "Dekat Kantor BC Weleri" },
+      { id: "kdl-3", name: "Desa Nawangsari", kecamatan: "Weleri", lat: -6.9642, lng: 110.0789, type: "fiber", providers: ["Biznet Home", "IndiHome", "ICONNET"], note: "Jalur Utama Pantura" },
+      { id: "kdl-4", name: "Desa Karanganom", kecamatan: "Weleri", lat: -6.9791, lng: 110.0645, type: "fiber", providers: ["Biznet Home", "Internet Rakyat"], note: "Jaringan Fiber Ready" },
+      { id: "kdl-5", name: "Desa Sambungsari", kecamatan: "Weleri", lat: -6.9820, lng: 110.0750, type: "fiber", providers: ["Biznet Home", "XL SATU Fiber", "IndiHome"], note: "Coverage penuh pemukiman" },
+      { id: "kdl-6", name: "Kelurahan Patukangan", kecamatan: "Kendal", lat: -6.9248, lng: 110.2035, type: "fiber", providers: ["Biznet Home", "MyRepublic", "XL SATU Fiber", "IndiHome"], note: "Pusat Kota Kendal" },
+      { id: "kdl-7", name: "Desa Kutoharjo", kecamatan: "Kaliwungu", lat: -6.9602, lng: 110.2541, type: "fiber", providers: ["Biznet Home", "MyRepublic", "IndiHome", "ICONNET"], note: "Area Pasar & Pemukiman Kaliwungu" },
+      { id: "kdl-8", name: "Desa Gemuhblanten", kecamatan: "Gemuh", lat: -6.9765, lng: 110.1180, type: "fiber", providers: ["Biznet Home", "IndiHome", "Internet Rakyat"], note: "Area Jalan Raya Gemuh" },
+      { id: "kdl-9", name: "Desa Cepiring", kecamatan: "Cepiring", lat: -6.9395, lng: 110.1552, type: "fiber", providers: ["Biznet Home", "IndiHome", "ICONNET"], note: "Coverage Fiber Aktif" },
+      { id: "kdl-10", name: "Desa Kebumen", kecamatan: "Sukorejo", lat: -7.0921, lng: 110.0445, type: "fwa", providers: ["XL SATU FWA", "IndiHome", "Internet Rakyat"], note: "Tersedia Wireless FWA & Fiber Titik Tertentu" },
+      { id: "kdl-11", name: "Desa Boja", kecamatan: "Boja", lat: -7.1018, lng: 110.2736, type: "fwa", providers: ["XL SATU FWA", "XL SATU Fiber", "IndiHome", "ICONNET"], note: "Area Kendal Selatan" },
+      { id: "kdl-12", name: "Desa Pageruyung", kecamatan: "Pageruyung", lat: -7.0554, lng: 110.0568, type: "fwa", providers: ["XL SATU FWA", "Internet Rakyat"], note: "Rekomendasi Wireless FWA Sinyal Kuat" }
     ];
 
-    let compareList = [];
-    let selectedOrderPkg = null;
+    let allNodes = [];
+    let markersLayer = L.layerGroup();
 
-    const formatRupiah = (num) => "Rp " + num.toLocaleString("id-ID");
+    const kendalBounds = L.latLngBounds(
+      L.latLng(-7.22, 109.92),
+      L.latLng(-6.85, 110.35)
+    );
 
-    function initProviders() {
-      const providers = [...new Set(wifiPackages.map(p => p.provider))];
-      const container = document.getElementById("providerCheckboxes");
-      container.innerHTML = providers.map(prov => `
-        <label class="flex items-center justify-between cursor-pointer py-1">
-          <span class="flex items-center gap-2">
-            <input type="checkbox" value="${prov}" onchange="applyFilters()" class="provider-cb rounded text-blue-600 focus:ring-blue-500 w-4 h-4" />
-            <span class="text-slate-700 font-medium">${prov}</span>
-          </span>
-          <span class="text-xs text-slate-400">${wifiPackages.filter(p => p.provider === prov).length}</span>
-        </label>
-      `).join("");
-    }
+    const map = L.map('map', {
+      center: [-6.9742, 110.1419],
+      zoom: 11,
+      minZoom: 10,
+      maxBounds: kendalBounds,
+      maxBoundsViscosity: 0.8
+    });
 
-    function updatePriceLabel() {
-      const val = Number(document.getElementById("maxPriceRange").value);
-      document.getElementById("priceLabel").textContent = formatRupiah(val);
-    }
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors | CariISP Kendal'
+    }).addTo(map);
 
-    function quickFilter(tag) {
-      resetFilters(false);
-      if (tag === "nofup") {
-        document.getElementById("noFupCheck").checked = true;
-      } else if (tag === "hemat") {
-        document.getElementById("maxPriceRange").value = 300000;
-        updatePriceLabel();
-      } else if (tag === "wfh") {
-        document.getElementById("minSpeedSelect").value = "50";
-      } else if (tag === "gaming") {
-        document.getElementById("minSpeedSelect").value = "100";
+    markersLayer.addTo(map);
+
+    function initData() {
+      const badge = document.getElementById('dbStatusBadge');
+      try {
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        db.ref('coverage_nodes').on('value', (snapshot) => {
+          const val = snapshot.val();
+          if (val) {
+            allNodes = Object.keys(val).map(key => {
+              const item = val[key];
+              const provList = Array.isArray(item.providers)
+                ? item.providers
+                : (item.providers ? String(item.providers).split(',').map(s => s.trim()) : ["Biznet Home"]);
+              const isFwa = item.type === 'fwa' || (provList.length === 1 && provList[0].toLowerCase().includes('fwa'));
+              return {
+                id: key,
+                name: item.name || item.desa || "Titik Area Kendal",
+                kecamatan: item.kecamatan || item.district || "Kendal",
+                lat: parseFloat(item.lat),
+                lng: parseFloat(item.lng),
+                type: isFwa ? "fwa" : "fiber",
+                providers: provList,
+                note: item.note || item.keterangan || ""
+              };
+            }).filter(n => !isNaN(n.lat) && !isNaN(n.lng) && n.lat >= -7.25 && n.lat <= -6.82 && n.lng >= 109.90 && n.lng <= 110.38);
+
+            if (allNodes.length > 0) {
+              badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-medium";
+              badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Live Firebase Kendal`;
+              renderData();
+            } else {
+              useFallback("Belum ada titik Kendal di DB, menampilkan default");
+            }
+          } else {
+            useFallback("Database kosong, menampilkan data default Kendal");
+          }
+        }, (err) => {
+          useFallback("Mode Offline (Data Default Kendal)");
+        });
+      } catch (e) {
+        useFallback("Mode Default Kendal");
       }
-      applyFilters();
-      document.getElementById("katalog").scrollIntoView({ behavior: "smooth" });
     }
 
-    function resetFilters(runApply = true) {
-      document.getElementById("citySelect").value = "all";
-      document.getElementById("searchInput").value = "";
-      document.getElementById("minSpeedSelect").value = "0";
-      document.getElementById("maxPriceRange").value = "1000000";
-      document.getElementById("noFupCheck").checked = false;
-      document.getElementById("freeInstallCheck").checked = false;
-      document.getElementById("sortSelect").value = "recommended";
-      document.querySelectorAll(".provider-cb").forEach(cb => cb.checked = false);
-      updatePriceLabel();
-      if (runApply) applyFilters();
+    function useFallback(msg) {
+      const badge = document.getElementById('dbStatusBadge');
+      badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 font-medium";
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-600"></span> ${msg}`;
+      allNodes = fallbackKendalNodes;
+      renderData();
     }
 
-    function applyFilters() {
-      const city = document.getElementById("citySelect").value;
-      const query = document.getElementById("searchInput").value.toLowerCase().trim();
-      const minSpeed = Number(document.getElementById("minSpeedSelect").value);
-      const maxPrice = Number(document.getElementById("maxPriceRange").value);
-      const onlyNoFup = document.getElementById("noFupCheck").checked;
-      const onlyFreeInstall = document.getElementById("freeInstallCheck").checked;
-      const sortBy = document.getElementById("sortSelect").value;
+    function createMarkerIcon(type) {
+      const color = type === 'fwa' ? '#059669' : '#2563eb';
+      return L.divIcon({
+        className: 'custom-div-icon',
+        html: `<div style="background-color:${color}; width:16px; height:16px; border-radius:50%; border:3px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>`,
+        iconSize: [16, 16],
+        iconAnchor: [8, 8]
+      });
+    }
 
-      const selectedProviders = [...document.querySelectorAll(".provider-cb:checked")].map(cb => cb.value);
+    function renderData() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const kec = document.getElementById('kecamatanFilter').value;
+      const prov = document.getElementById('providerFilter').value;
 
-      let filtered = wifiPackages.filter(pkg => {
-        if (city !== "all" && !pkg.cities.includes(city)) return false;
-        if (selectedProviders.length > 0 && !selectedProviders.includes(pkg.provider)) return false;
-        if (pkg.speed < minSpeed) return false;
-        if (pkg.price > maxPrice) return false;
-        if (onlyNoFup && !pkg.noFup) return false;
-        if (onlyFreeInstall && pkg.installFee > 0) return false;
-        if (query) {
-          const hay = `${pkg.provider} ${pkg.name} ${pkg.speed} mbps ${pkg.features.join(" ")} ${pkg.tags.join(" ")}`.toLowerCase();
-          if (!hay.includes(query)) return false;
-        }
-        return true;
+      const filtered = allNodes.filter(node => {
+        const matchName = (node.name || "").toLowerCase().includes(search) || (node.kecamatan || "").toLowerCase().includes(search);
+        const matchKec = kec === "ALL" || (node.kecamatan || "").toLowerCase().includes(kec.toLowerCase());
+        const matchProv = prov === "ALL" || (node.providers || []).some(p => p.toLowerCase().includes(prov.toLowerCase()));
+        return matchName && matchKec && matchProv;
       });
 
-      if (sortBy === "price-asc") filtered.sort((a, b) => a.price - b.price);
-      else if (sortBy === "price-desc") filtered.sort((a, b) => b.price - a.price);
-      else if (sortBy === "speed-desc") filtered.sort((a, b) => b.speed - a.speed);
-      else if (sortBy === "value") filtered.sort((a, b) => (a.price / a.speed) - (b.price / b.speed));
+      document.getElementById('nodeCountText').textContent = `Menampilkan ${filtered.length} titik coverage di Kab. Kendal`;
+      markersLayer.clearLayers();
+      const listEl = document.getElementById('locationList');
+      listEl.innerHTML = '';
 
-      document.getElementById("resultCount").textContent = filtered.length;
-      document.getElementById("activeLocationText").textContent = city === "all"
-        ? "Menampilkan cakupan nasional di kota-kota besar"
-        : `Tersedia di area ${city}`;
-
-      renderPackages(filtered);
-    }
-
-    function renderPackages(list) {
-      const grid = document.getElementById("packagesGrid");
-      const empty = document.getElementById("emptyState");
-
-      if (list.length === 0) {
-        grid.innerHTML = "";
-        empty.classList.remove("hidden");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 px-4">
+            <p class="text-sm font-semibold text-slate-700">Titik belum tercatat di peta</p>
+            <p class="text-xs text-slate-500 mt-1 mb-3">Jangan khawatir, kami bisa bantu cek manual titik ODP / tiang terdekat via shareloc WhatsApp.</p>
+            <a href="https://wa.me/${SALES_WA}?text=Halo,%20saya%20mau%20cek%20manual%20jangkauan%20WiFi%20di%20area%20Kabupaten%20Kendal." target="_blank"
+               class="inline-block bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-lg">
+              Kirim Shareloc via WA
+            </a>
+          </div>`;
         return;
       }
-      empty.classList.add("hidden");
 
-      grid.innerHTML = list.map(pkg => {
-        const isCompared = compareList.includes(pkg.id);
-        const pricePerMbps = Math.round(pkg.price / pkg.speed);
-        return `
-          <div class="bg-white rounded-2xl border ${isCompared ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200'} p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+      filtered.forEach(node => {
+        const providersHtml = (node.providers || []).map(p => 
+          `<span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 mr-1 mb-1">${p}</span>`
+        ).join('');
+
+        const waText = encodeURIComponent(`Halo Admin CariISP Kendal, saya mau daftar/cek titik pasang WiFi di ${node.name}, Kec. ${node.kecamatan || 'Kendal'}. Provider tersedia: ${(node.providers || []).join(', ')}.`);
+
+        if (node.lat && node.lng) {
+          const marker = L.marker([node.lat, node.lng], { icon: createMarkerIcon(node.type) });
+          marker.bindPopup(`
+            <div class="min-w-[210px] font-sans">
+              <div class="text-[10px] font-bold uppercase text-blue-600">Kec. ${node.kecamatan || 'Kab. Kendal'}</div>
+              <div class="font-bold text-sm text-slate-900 mb-1">${node.name}</div>
+              <div class="mb-2">${providersHtml}</div>
+              ${node.note ? `<p class="text-[11px] text-slate-500 mb-2">${node.note}</p>` : ''}
+              <a href="https://wa.me/${SALES_WA}?text=${waText}" target="_blank"
+                 style="display:block; text-align:center; background:#10b981; color:white; font-weight:700; font-size:11px; padding:6px 10px; border-radius:8px; text-decoration:none;">
+                Pasang di Lokasi Ini (WA)
+              </a>
+            </div>
+          `, { className: 'custom-popup' });
+          markersLayer.addLayer(marker);
+        }
+
+        const item = document.createElement('div');
+        item.className = "p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/30 transition cursor-pointer";
+        item.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
             <div>
-              <!-- Top Header -->
-              <div class="flex items-start justify-between gap-2 mb-3">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-3 h-8 rounded-full ${pkg.color}"></span>
-                  <div>
-                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">${pkg.provider}</span>
-                    <h3 class="font-extrabold text-slate-900 text-base leading-snug">${pkg.name}</h3>
-                  </div>
-                </div>
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 shrink-0">${pkg.badge}</span>
-              </div>
-
-              <!-- Speed & Specs Strip -->
-              <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-3 my-3 border border-slate-100 text-center">
-                <div>
-                  <div class="text-[11px] text-slate-400 font-medium">Kecepatan</div>
-                  <div class="text-lg font-extrabold text-blue-600">${pkg.speed} <span class="text-xs font-bold">Mbps</span></div>
-                </div>
-                <div class="border-x border-slate-200">
-                  <div class="text-[11px] text-slate-400 font-medium">Kuota / FUP</div>
-                  <div class="text-xs font-bold text-slate-800 mt-1">${pkg.fup}</div>
-                </div>
-                <div>
-                  <div class="text-[11px] text-slate-400 font-medium">Biaya Pasang</div>
-                  <div class="text-xs font-bold ${pkg.installFee === 0 ? 'text-emerald-600' : 'text-slate-800'} mt-1">
-                    ${pkg.installFee === 0 ? 'GRATIS' : formatRupiah(pkg.installFee)}
-                  </div>
-                </div>
-              </div>
-
-              <!-- Feature Bullets -->
-              <ul class="space-y-1.5 text-xs text-slate-600 mb-4">
-                ${pkg.features.map(f => `
-                  <li class="flex items-center gap-2">
-                    <span class="text-emerald-500 font-bold">✓</span>
-                    <span>${f}</span>
-                  </li>
-                `).join("")}
-              </ul>
+              <span class="text-[10px] font-bold uppercase text-blue-600">Kec. ${node.kecamatan || 'Kendal'}</span>
+              <h4 class="font-bold text-sm text-slate-800">${node.name}</h4>
             </div>
-
-            <!-- Footer Price & Actions -->
-            <div class="pt-4 border-t border-slate-100">
-              <div class="flex items-end justify-between mb-3">
-                <div>
-                  <span class="text-[11px] text-slate-400 block">Biaya Langganan</span>
-                  <span class="text-xl font-extrabold text-slate-900">${formatRupiah(pkg.price)}</span>
-                  <span class="text-xs text-slate-500">/bln</span>
-                </div>
-                <span class="text-[11px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
-                  ~${formatRupiah(pricePerMbps)}/Mbps
-                </span>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <button onclick="openOrderModal(${pkg.id})" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
-                  Pilih Paket
-                </button>
-                <button onclick="toggleCompare(${pkg.id})" class="py-2.5 px-3 rounded-xl border ${isCompared ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-700 hover:bg-slate-50'} text-xs font-bold transition">
-                  ${isCompared ? '✓ Dibandingkan' : '+ Bandingkan'}
-                </button>
-              </div>
-            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${node.type === 'fwa' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">
+              ${node.type === 'fwa' ? 'FWA' : 'Fiber'}
+            </span>
+          </div>
+          <div class="mt-2">${providersHtml}</div>
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
+            <button onclick="focusNode(${node.lat}, ${node.lng})" class="text-[11px] font-semibold text-blue-600 hover:underline">Lihat di Peta</button>
+            <a href="https://wa.me/${SALES_WA}?text=${waText}" target="_blank" class="text-[11px] font-bold text-emerald-600 hover:underline">Daftar via WA &rarr;</a>
           </div>
         `;
-      }).join("");
+        listEl.appendChild(item);
+      });
     }
 
-    function toggleCompare(id) {
-      if (compareList.includes(id)) {
-        compareList = compareList.filter(item => item !== id);
-      } else {
-        if (compareList.length >= 3) {
-          alert("Maksimal 3 paket yang dapat dibandingkan sekaligus.");
+    function focusNode(lat, lng) {
+      map.flyTo([lat, lng], 15, { duration: 1.2 });
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('kecamatanFilter').value = 'ALL';
+      document.getElementById('providerFilter').value = 'ALL';
+      map.flyTo([-6.9742, 110.1419], 11);
+      renderData();
+    }
+
+    function locateUser() {
+      if (!navigator.geolocation) {
+        alert("Browser Anda tidak mendukung GPS.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const { latitude, longitude } = pos.coords;
+        if (!kendalBounds.contains([latitude, longitude])) {
+          alert("Lokasi GPS Anda terdeteksi di luar Kabupaten Kendal. Peta tetap diarahkan ke area Kab. Kendal.");
           return;
         }
-        compareList.push(id);
-      }
-      updateCompareUI();
-      applyFilters();
+        map.flyTo([latitude, longitude], 15);
+        L.marker([latitude, longitude]).addTo(map)
+          .bindPopup("<b>Lokasi Anda Saat Ini</b><br>Klik titik terdekat untuk cek provider.")
+          .openPopup();
+      }, () => {
+        alert("Gagal mendapatkan lokasi GPS. Pastikan izin lokasi aktif.");
+      });
     }
 
-    function clearCompare() {
-      compareList = [];
-      updateCompareUI();
-      applyFilters();
-    }
+    document.getElementById('searchInput').addEventListener('input', renderData);
+    document.getElementById('kecamatanFilter').addEventListener('change', renderData);
+    document.getElementById('providerFilter').addEventListener('change', renderData);
 
-    function updateCompareUI() {
-      document.getElementById("compareBadge").textContent = compareList.length;
-      document.getElementById("floatCount").textContent = compareList.length;
-      const bar = document.getElementById("floatingCompareBar");
-
-      if (compareList.length === 0) {
-        bar.classList.add("hidden");
-        bar.classList.remove("flex");
-      } else {
-        bar.classList.remove("hidden");
-        bar.classList.add("flex");
-        const itemsHtml = compareList.map(id => {
-          const p = wifiPackages.find(x => x.id === id);
-          return `<span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 font-semibold whitespace-nowrap">${p.provider} ${p.speed}Mbps</span>`;
-        }).join("");
-        document.getElementById("floatItems").innerHTML = itemsHtml;
-      }
-    }
-
-    function openCompareModal() {
-      const container = document.getElementById("compareTableContainer");
-      if (compareList.length === 0) {
-        container.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">Belum ada paket yang dipilih. Klik tombol <strong>"+ Bandingkan"</strong> pada kartu paket WiFi terlebih dahulu.</p>`;
-      } else {
-        const selected = compareList.map(id => wifiPackages.find(p => p.id === id));
-        container.innerHTML = `
-          <table class="w-full text-sm text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-200">
-                <th class="py-3 px-4 text-xs uppercase text-slate-400 font-bold w-40">Spesifikasi</th>
-                ${selected.map(p => `
-                  <th class="py-3 px-4">
-                    <div class="text-xs text-blue-600 font-bold">${p.provider}</div>
-                    <div class="font-extrabold text-slate-900">${p.name}</div>
-                  </th>
-                `).join("")}
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              <tr>
-                <td class="py-3 px-4 font-semibold text-slate-600">Harga Bulanan</td>
-                ${selected.map(p => `<td class="py-3 px-4 font-extrabold text-slate-900">${formatRupiah(p.price)}/bln</td>`).join("")}
-              </tr>
-              <tr>
-                <td class="py-3 px-4 font-semibold text-slate-600">Kecepatan</td>
-                ${selected.map(p => `<td class="py-3 px-4 font-bold text-blue-600">${p.speed} Mbps</td>`).join("")}
-              </tr>
-              <tr>
-                <td class="py-3 px-4 font-semibold text-slate-600">Rasio Upload</td>
-                ${selected.map(p => `<td class="py-3 px-4">${p.uploadRatio}</td>`).join("")}
-              </tr>
-              <tr>
-                <td class="py-3 px-4 font-semibold text-slate-600">Batas Kuota (FUP)</td>
-                ${selected.map(p => `<td class="py-3 px-4 font-medium">${p.fup}</td>`).join("")}
-              </tr>
-              <tr>
-                <td class="py-3 px-4 font-semibold text-slate-600">Biaya Instalasi</td>
-                ${selected.map(p => `<td class="py-3 px-4 font-semibold ${p.installFee === 0 ? 'text-emerald-600' : ''}">${p.installFee === 0 ? 'Gratis' : formatRupiah(p.installFee)}</td>`).join("")}
-              </tr>
-              <tr>
-                <td class="py-3 px-4 font-semibold text-slate-600">Harga per Mbps</td>
-                ${selected.map(p => `<td class="py-3 px-4 text-slate-500">~${formatRupiah(Math.round(p.price / p.speed))}/Mbps</td>`).join("")}
-              </tr>
-              <tr>
-                <td class="py-3 px-4"></td>
-                ${selected.map(p => `
-                  <td class="py-4 px-4">
-                    <button onclick="closeCompareModal(); openOrderModal(${p.id})" class="w-full py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">Pilih Paket Ini</button>
-                  </td>
-                `).join("")}
-              </tr>
-            </tbody>
-          </table>
-        `;
-      }
-      document.getElementById("compareModal").classList.remove("hidden");
-      document.getElementById("compareModal").classList.add("flex");
-    }
-
-    function closeCompareModal() {
-      document.getElementById("compareModal").classList.add("hidden");
-      document.getElementById("compareModal").classList.remove("flex");
-    }
-
-    function openOrderModal(id) {
-      selectedOrderPkg = wifiPackages.find(p => p.id === id);
-      document.getElementById("orderModalTitle").textContent = `${selectedOrderPkg.provider} — ${selectedOrderPkg.name}`;
-      document.getElementById("orderSummaryBox").innerHTML = `
-        <div>
-          <span class="font-bold block">Kecepatan ${selectedOrderPkg.speed} Mbps (${selectedOrderPkg.fup})</span>
-          <span class="text-blue-700">Biaya Pasang: ${selectedOrderPkg.installFee === 0 ? 'Gratis' : formatRupiah(selectedOrderPkg.installFee)}</span>
-        </div>
-        <div class="text-right">
-          <span class="text-sm font-extrabold">${formatRupiah(selectedOrderPkg.price)}</span>
-          <span class="block text-[11px]">per bulan</span>
-        </div>
-      `;
-      const selectedCity = document.getElementById("citySelect").value;
-      if (selectedCity !== "all") {
-        document.getElementById("orderCityInput").value = selectedCity;
-      }
-      document.getElementById("orderForm").classList.remove("hidden");
-      document.getElementById("orderSuccessBox").classList.add("hidden");
-      document.getElementById("orderModal").classList.remove("hidden");
-      document.getElementById("orderModal").classList.add("flex");
-    }
-
-    function closeOrderModal() {
-      document.getElementById("orderModal").classList.add("hidden");
-      document.getElementById("orderModal").classList.remove("flex");
-    }
-
-    function submitOrder(e) {
-      e.preventDefault();
-      document.getElementById("orderForm").classList.add("hidden");
-      document.getElementById("orderSuccessBox").classList.remove("hidden");
-    }
-
-    function openCoverageModal() {
-      document.getElementById("coverageResult").classList.add("hidden");
-      document.getElementById("coverageModal").classList.remove("hidden");
-      document.getElementById("coverageModal").classList.add("flex");
-    }
-
-    function closeCoverageModal() {
-      document.getElementById("coverageModal").classList.add("hidden");
-      document.getElementById("coverageModal").classList.remove("flex");
-    }
-
-    function runCoverageCheck() {
-      const city = document.getElementById("covCity").value;
-      const dist = document.getElementById("covDistrict").value.trim() || "Pusat Kota";
-      const availableProviders = [...new Set(wifiPackages.filter(p => p.cities.includes(city)).map(p => p.provider))];
-      const resBox = document.getElementById("coverageResult");
-      resBox.innerHTML = `
-        <div class="font-bold text-sm mb-1">✓ Jaringan Fiber Optik Tersedia!</div>
-        <p class="mb-2">Area <strong>Kec. ${dist}, ${city}</strong> tercover oleh <strong>${availableProviders.length} ISP</strong>:</p>
-        <div class="flex flex-wrap gap-1.5 mb-3">
-          ${availableProviders.map(p => `<span class="px-2 py-0.5 rounded bg-white border border-emerald-200 font-semibold">${p}</span>`).join("")}
-        </div>
-        <button onclick="document.getElementById('citySelect').value='${city}'; applyFilters(); closeCoverageModal();" class="text-xs font-bold underline text-emerald-800">
-          Tampilkan Semua Paket di ${city} →
-        </button>
-      `;
-      resBox.classList.remove("hidden");
-    }
-
-    // Initialize
-    initProviders();
-    applyFilters();
+    initData();
   </script>
 </body>
 </html>
