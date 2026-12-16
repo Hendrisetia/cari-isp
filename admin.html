@@ -3,271 +3,298 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Coverage — CariISP.id</title>
+  <title>Admin Coverage Kendal - CariISP.id</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f1f5f9; color: #0f172a; }
-    header { background: #0f172a; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
-    .container { max-width: 1040px; margin: 16px auto; padding: 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
-    .box { background: #fff; border-radius: 12px; padding: 16px; border: 1px solid #e2e8f0; }
-    #adminMap { height: 340px; width: 100%; border-radius: 8px; margin-bottom: 12px; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin: 10px 0 4px; }
-    input[type="text"], input[type="number"], input[type="email"], input[type="password"] {
-      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px;
-    }
-    .isp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
-    .isp-item { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; background: #f8fafc; padding: 6px 8px; border-radius: 6px; border: 1px solid #e2e8f0; }
-    button { padding: 10px 14px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
-    .btn-primary { background: #2563eb; color: #fff; width: 100%; margin-top: 12px; }
-    .btn-danger { background: #dc2626; color: #fff; padding: 6px 10px; font-size: 0.8rem; }
-    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #0f172a; font-size: 0.85rem; }
-    .node-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e2e8f0; gap: 8px; }
-    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    #loginOverlay { position: fixed; inset: 0; background: rgba(15,23,42,0.85); display: flex; align-items: center; justify-content: center; z-index: 9999; }
-    .login-card { background: #fff; padding: 24px; border-radius: 12px; width: 92%; max-width: 360px; }
-  </style>
-</head>
-<body>
-  <div id="loginOverlay">
-    <div class="login-card">
-      <h3 style="margin-top:0;">Login Admin CariISP.id</h3>
-      <label>Email Admin</label>
-      <input type="email" id="loginEmail" placeholder="admin@cariisp.id" />
-      <label>Password</label>
-      <input type="password" id="loginPass" placeholder="••••••••" />
-      <button class="btn-primary" onclick="doLogin()">Masuk</button>
-      <p id="loginErr" style="color:#dc2626;font-size:0.85rem;"></p>
-    </div>
-  </div>
-
-  <header>
-    <strong>Admin Database — CariISP.id</strong>
-    <button class="btn-danger" onclick="doLogout()">Keluar</button>
-  </header>
-
-  <div class="container">
-    <!-- KOLOM KIRI: PETA & FORM INPUT -->
-    <div class="box">
-      <h3 style="margin-top:0;">1. Input Titik Jangkauan</h3>
-      <div id="adminMap"></div>
-      <small style="color:#64748b;">Klik pada peta di atas untuk mengisi koordinat otomatis.</small>
-
-      <label>Nama Desa / Wilayah / Titik ODP</label>
-      <input type="text" id="areaName" placeholder="Contoh: Desa Montongsari, Weleri" />
-
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-        <div>
-          <label>Latitude</label>
-          <input type="number" step="any" id="latInput" placeholder="-6.9685" />
-        </div>
-        <div>
-          <label>Longitude</label>
-          <input type="number" step="any" id="lngInput" placeholder="110.0712" />
-        </div>
-        <div>
-          <label>Radius (meter)</label>
-          <input type="number" id="radiusInput" value="800" />
-        </div>
-      </div>
-
-      <label>Pilih ISP Tersedia di Titik Ini</label>
-      <div class="isp-grid">
-        <label class="isp-item"><input type="checkbox" value="Biznet Home|Up to 300 Mbps|Mulai Rp250rb/bln" checked /> Biznet Home</label>
-        <label class="isp-item"><input type="checkbox" value="XL Satu FWA|Up to 100 Mbps|Mulai Rp199rb/bln" /> XL Satu FWA</label>
-        <label class="isp-item"><input type="checkbox" value="XL Satu Fiber|Up to 150 Mbps|Mulai Rp229rb/bln" /> XL Satu Fiber</label>
-        <label class="isp-item"><input type="checkbox" value="Internet Rakyat|Up to 50 Mbps|Mulai Rp150rb/bln" /> Internet Rakyat</label>
-        <label class="isp-item"><input type="checkbox" value="IndiHome|Up to 100 Mbps|Mulai Rp265rb/bln" /> IndiHome</label>
-        <label class="isp-item"><input type="checkbox" value="MyRepublic|Up to 250 Mbps|Mulai Rp235rb/bln" /> MyRepublic</label>
-      </div>
-
-      <button class="btn-primary" onclick="saveNode()">+ Simpan ke Database</button>
-    </div>
-
-    <!-- KOLOM KANAN: DAFTAR DATA & HAPUS -->
-    <div class="box">
-      <h3 style="margin-top:0;">2. Kelola Database (<span id="totalCount">0</span> Titik)</h3>
-      <div class="toolbar">
-        <button class="btn-outline" onclick="exportJSON()">Export JSON</button>
-        <label class="btn-outline" style="margin:0;cursor:pointer;display:inline-flex;align-items:center;">
-          Import JSON <input type="file" accept=".json" onchange="importJSON(event)" style="display:none;" />
-        </label>
-        <button class="btn-danger" onclick="deleteAllNodes()">Hapus Semua</button>
-      </div>
-
-      <input type="text" id="filterInput" placeholder="Filter nama area atau ISP..." oninput="renderList()" />
-      <div id="nodeList" style="max-height:520px;overflow-y:auto;margin-top:10px;"></div>
-    </div>
-  </div>
-
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getDatabase, ref, push, set, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800">
 
-    // SAMAKAN DENGAN KONFIGURASI FIREBASE DI index.html
+  <!-- Login Overlay -->
+  <div id="loginBox" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white p-6 rounded-2xl shadow-md border border-slate-200 w-full max-w-sm">
+      <h2 class="text-xl font-bold text-slate-900 mb-1">Admin CariISP Kendal</h2>
+      <p class="text-xs text-slate-500 mb-4">Login dengan akun Firebase Auth untuk kelola coverage.</p>
+      <div class="space-y-3">
+        <input type="email" id="emailInput" placeholder="Email Admin" class="w-full px-3 py-2 text-sm border rounded-xl" />
+        <input type="password" id="passInput" placeholder="Password" class="w-full px-3 py-2 text-sm border rounded-xl" />
+        <button onclick="loginAdmin()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm py-2.5 rounded-xl">Masuk Dashboard</button>
+        <p id="loginErr" class="text-xs text-red-600 hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="adminPanel" class="hidden max-w-7xl mx-auto p-4">
+    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div>
+        <h1 class="font-bold text-lg text-slate-900">Panel Admin Coverage — Kab. Kendal</h1>
+        <p class="text-xs text-slate-500">Klik di peta untuk mengambil koordinat baru, lalu simpan ke Firebase.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg font-semibold">Lihat Web Utama</a>
+        <button onclick="exportJSON()" class="text-xs bg-emerald-600 text-white px-3 py-2 rounded-lg font-semibold">Backup JSON</button>
+        <button onclick="logoutAdmin()" class="text-xs bg-red-600 text-white px-3 py-2 rounded-lg font-semibold">Keluar</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Form Tambah Manual & Auto Generator -->
+      <div class="space-y-4">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-sm mb-3">1. Tambah Titik Coverage Manual</h3>
+          <div class="space-y-2.5 text-xs">
+            <input type="text" id="nodeName" placeholder="Nama Desa / ODP (misal: Desa Montongsari)" class="w-full p-2 border rounded-lg" />
+            <input type="text" id="nodeKec" placeholder="Kecamatan (misal: Weleri)" class="w-full p-2 border rounded-lg" />
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="nodeLat" placeholder="Latitude (-6.97...)" class="w-full p-2 border rounded-lg" />
+              <input type="text" id="nodeLng" placeholder="Longitude (110.07...)" class="w-full p-2 border rounded-lg" />
+            </div>
+            <select id="nodeType" class="w-full p-2 border rounded-lg">
+              <option value="fiber">Jaringan Fiber Optik</option>
+              <option value="fwa">Wireless FWA (Kendal Selatan/Desa)</option>
+            </select>
+            <div>
+              <label class="font-semibold block mb-1">Pilih Provider Tersedia:</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <label class="flex items-center gap-1.5"><input type="checkbox" class="provCheck" value="Biznet Home" checked /> Biznet Home</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" class="provCheck" value="XL SATU Fiber" /> XL SATU Fiber</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" class="provCheck" value="XL SATU FWA" /> XL SATU FWA</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" class="provCheck" value="Internet Rakyat" /> Internet Rakyat</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" class="provCheck" value="IndiHome" /> IndiHome</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" class="provCheck" value="ICONNET" /> ICONNET</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" class="provCheck" value="MyRepublic" /> MyRepublic</label>
+              </div>
+            </div>
+            <input type="text" id="nodeNote" placeholder="Catatan (opsional, misal: ODP aktif dekat balai desa)" class="w-full p-2 border rounded-lg" />
+            <button onclick="saveNode()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl">Simpan ke Firebase</button>
+          </div>
+        </div>
+
+        <!-- Auto Generate Desa via Overpass API -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-sm mb-1">2. Auto-Isi Desa per Zona Kendal</h3>
+          <p class="text-[11px] text-slate-500 mb-3">Tarik koordinat desa otomatis dari OpenStreetMap langsung ke Firebase.</p>
+          <div class="space-y-2 text-xs">
+            <button onclick="generateZone('weleri')" class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-semibold py-2 px-3 rounded-lg border border-indigo-200 text-left">
+              + Generate Zona Weleri & Pantura Barat (Fiber)
+            </button>
+            <button onclick="generateZone('kota')" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-800 font-semibold py-2 px-3 rounded-lg border border-blue-200 text-left">
+              + Generate Zona Kota Kendal & Kaliwungu (Fiber)
+            </button>
+            <button onclick="generateZone('selatan')" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold py-2 px-3 rounded-lg border border-emerald-200 text-left">
+              + Generate Zona Kendal Selatan (XL SATU FWA)
+            </button>
+            <p id="genStatus" class="text-[11px] text-slate-600 italic"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Peta & Daftar Data Tersimpan -->
+      <div class="lg:col-span-2 space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div id="adminMap" style="height: 340px;"></div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm">Data Tersimpan di Firebase (<span id="totalSaved">0</span> titik)</h3>
+            <button onclick="deleteAllKendal()" class="text-xs text-red-600 hover:underline">Hapus Semua Data</button>
+          </div>
+          <div id="savedList" class="max-h-72 overflow-y-auto divide-y text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
     const firebaseConfig = {
-      apiKey: "ISI_API_KEY_ANDA",
+      apiKey: "AIzaSyBw7uwB80mprOvOGKy7WKSeo1quDkRJhiI",
       authDomain: "cari-isp.firebaseapp.com",
       databaseURL: "https://cari-isp-default-rtdb.asia-southeast1.firebasedatabase.app",
       projectId: "cari-isp",
-      storageBucket: "cari-isp.appspot.com",
-      messagingSenderId: "ISI_SENDER_ID",
-      appId: "ISI_APP_ID"
+      storageBucket: "cari-isp.firebasestorage.app",
+      messagingSenderId: "709475063919",
+      appId: "1:709475063919:web:d231148f36f0b5b977159a",
+      measurementId: "G-6QMGPP66WH"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getDatabase(app);
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
 
-    let allNodes = [];
-    let pinMarker = null;
+    let adminMap, tempMarker, allSavedData = {};
 
-    const map = L.map("adminMap").setView([-6.9705, 110.0706], 12);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
-    const layerGroup = L.layerGroup().addTo(map);
-
-    map.on("click", (e) => {
-      document.getElementById("latInput").value = e.latlng.lat.toFixed(6);
-      document.getElementById("lngInput").value = e.latlng.lng.toFixed(6);
-      if (pinMarker) map.removeLayer(pinMarker);
-      pinMarker = L.marker([e.latlng.lat, e.latlng.lng]).addTo(map);
-    });
-
-    onAuthStateChanged(auth, (user) => {
-      document.getElementById("loginOverlay").style.display = user ? "none" : "flex";
+    auth.onAuthStateChanged(user => {
       if (user) {
-        setTimeout(() => map.invalidateSize(), 200);
-        listenNodes();
+        document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('adminPanel').classList.remove('hidden');
+        initAdminMap();
+        listenDatabase();
+      } else {
+        document.getElementById('loginBox').classList.remove('hidden');
+        document.getElementById('adminPanel').classList.add('hidden');
       }
     });
 
-    window.doLogin = async () => {
-      const email = document.getElementById("loginEmail").value.trim();
-      const pass = document.getElementById("loginPass").value;
-      try {
-        await signInWithEmailAndPassword(auth, email, pass);
-      } catch (err) {
-        document.getElementById("loginErr").textContent = "Login gagal: " + err.message;
-      }
-    };
-
-    window.doLogout = () => signOut(auth);
-
-    function listenNodes() {
-      onValue(ref(db, "coverage_nodes"), (snap) => {
-        allNodes = [];
-        layerGroup.clearLayers();
-        const val = snap.val() || {};
-        Object.entries(val).forEach(([id, item]) => {
-          allNodes.push({ id, ...item });
-          L.circle([item.lat, item.lng], {
-            radius: Number(item.radius_m) || 500,
-            color: "#16a34a",
-            weight: 1
-          }).addTo(layerGroup);
-        });
-        document.getElementById("totalCount").textContent = allNodes.length;
-        renderList();
+    function loginAdmin() {
+      const email = document.getElementById('emailInput').value;
+      const pass = document.getElementById('passInput').value;
+      auth.signInWithEmailAndPassword(email, pass).catch(err => {
+        const el = document.getElementById('loginErr');
+        el.textContent = "Login gagal: " + err.message;
+        el.classList.remove('hidden');
       });
     }
 
-    window.saveNode = async () => {
-      const area_name = document.getElementById("areaName").value.trim();
-      const lat = parseFloat(document.getElementById("latInput").value);
-      const lng = parseFloat(document.getElementById("lngInput").value);
-      const radius_m = parseInt(document.getElementById("radiusInput").value, 10) || 800;
+    function logoutAdmin() {
+      auth.signOut();
+    }
 
-      const checked = Array.from(document.querySelectorAll(".isp-grid input:checked")).map((cb) => {
-        const [isp, speed, price] = cb.value.split("|");
-        return { isp, speed, price };
+    function initAdminMap() {
+      if (adminMap) return;
+      adminMap = L.map('adminMap').setView([-6.9742, 110.1419], 11);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(adminMap);
+
+      adminMap.on('click', (e) => {
+        const { lat, lng } = e.latlng;
+        document.getElementById('nodeLat').value = lat.toFixed(6);
+        document.getElementById('nodeLng').value = lng.toFixed(6);
+        if (tempMarker) adminMap.removeLayer(tempMarker);
+        tempMarker = L.marker([lat, lng]).addTo(adminMap).bindPopup("Koordinat dipilih").openPopup();
       });
+    }
 
-      if (!area_name || isNaN(lat) || isNaN(lng) || checked.length === 0) {
-        alert("Lengkapi nama area, koordinat, dan minimal 1 ISP.");
+    function saveNode() {
+      const name = document.getElementById('nodeName').value.trim();
+      const kecamatan = document.getElementById('nodeKec').value.trim() || "Kendal";
+      const lat = parseFloat(document.getElementById('nodeLat').value);
+      const lng = parseFloat(document.getElementById('nodeLng').value);
+      const type = document.getElementById('nodeType').value;
+      const note = document.getElementById('nodeNote').value.trim();
+      const providers = Array.from(document.querySelectorAll('.provCheck:checked')).map(c => c.value);
+
+      if (!name || isNaN(lat) || isNaN(lng) || providers.length === 0) {
+        alert("Lengkapi nama desa/ODP, klik koordinat di peta, dan pilih minimal 1 provider.");
         return;
       }
 
-      await push(ref(db, "coverage_nodes"), {
-        area_name,
-        lat,
-        lng,
-        radius_m,
-        offers: checked,
-        updated_at: Date.now()
+      db.ref('coverage_nodes').push({
+        name, kecamatan, lat, lng, type, providers, note, updatedAt: Date.now()
+      }).then(() => {
+        document.getElementById('nodeName').value = '';
+        document.getElementById('nodeNote').value = '';
+        alert("Titik berhasil disimpan ke Firebase!");
       });
+    }
 
-      document.getElementById("areaName").value = "";
-    };
+    function listenDatabase() {
+      db.ref('coverage_nodes').on('value', snap => {
+        allSavedData = snap.val() || {};
+        const keys = Object.keys(allSavedData);
+        document.getElementById('totalSaved').textContent = keys.length;
+        const list = document.getElementById('savedList');
+        list.innerHTML = '';
 
-    window.deleteNode = async (id, name) => {
-      if (!confirm(`Hapus titik "${name}" dari database?`)) return;
-      await remove(ref(db, `coverage_nodes/${id}`));
-    };
-
-    window.deleteAllNodes = async () => {
-      if (!confirm("PERINGATAN: Hapus SEMUA data titik di database?")) return;
-      await remove(ref(db, "coverage_nodes"));
-    };
-
-    window.renderList = () => {
-      const q = document.getElementById("filterInput").value.toLowerCase();
-      const listEl = document.getElementById("nodeList");
-      const filtered = allNodes.filter((n) => {
-        const isps = (n.offers || []).map((o) => o.isp).join(", ");
-        return n.area_name.toLowerCase().includes(q) || isps.toLowerCase().includes(q);
-      });
-
-      listEl.innerHTML = filtered.map((n) => {
-        const isps = (n.offers || []).map((o) => o.isp).join(", ");
-        return `
-          <div class="node-row">
+        keys.reverse().forEach(k => {
+          const item = allSavedData[k];
+          const row = document.createElement('div');
+          row.className = "py-2 flex items-center justify-between gap-2";
+          row.innerHTML = `
             <div>
-              <strong>${n.area_name}</strong>
-              <div style="font-size:0.8rem;color:#475569;">${isps} • Radius ${n.radius_m}m</div>
-              <div style="font-size:0.75rem;color:#94a3b8;">${n.lat}, ${n.lng}</div>
+              <span class="font-bold text-slate-800">${item.name}</span> 
+              <span class="text-slate-500">(Kec. ${item.kecamatan || '-'})</span>
+              <div class="text-[11px] text-blue-600">${(item.providers || []).join(', ')}</div>
             </div>
-            <button class="btn-danger" onclick="deleteNode('${n.id}', '${n.area_name.replace(/'/g, "")}')">Hapus</button>
-          </div>`;
-      }).join("");
-    };
+            <button onclick="deleteNode('${k}')" class="text-red-600 hover:bg-red-50 px-2 py-1 rounded">Hapus</button>
+          `;
+          list.appendChild(row);
+        });
+      });
+    }
 
-    window.exportJSON = () => {
-      const blob = new Blob([JSON.stringify(allNodes, null, 2)], { type: "application/json" });
+    function deleteNode(key) {
+      if (confirm("Hapus titik ini?")) {
+        db.ref('coverage_nodes/' + key).remove();
+      }
+    }
+
+    function deleteAllKendal() {
+      if (confirm("Yakin hapus SEMUA data coverage_nodes di Firebase?")) {
+        db.ref('coverage_nodes').remove();
+      }
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(allSavedData, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `cariisp-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = "backup-cariisp-kendal.json";
       a.click();
-    };
+    }
 
-    window.importJSON = (event) => {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          const items = Array.isArray(parsed) ? parsed : Object.values(parsed);
-          for (const item of items) {
-            if (item.area_name && item.lat && item.lng) {
-              await push(ref(db, "coverage_nodes"), {
-                area_name: item.area_name,
-                lat: Number(item.lat),
-                lng: Number(item.lng),
-                radius_m: Number(item.radius_m) || 800,
-                offers: item.offers || []
-              });
-            }
-          }
-          alert(`Berhasil import ${items.length} titik.`);
-        } catch (err) {
-          alert("Format JSON tidak valid: " + err.message);
+    async function generateZone(zone) {
+      const status = document.getElementById('genStatus');
+      status.textContent = "Mengambil data desa dari OpenStreetMap...";
+
+      let bbox, kecLabel, type, providers, note;
+      if (zone === 'weleri') {
+        bbox = "-7.02,110.02,-6.92,110.16";
+        kecLabel = "Weleri & Pantura Barat";
+        type = "fiber";
+        providers = ["Biznet Home", "XL SATU Fiber", "IndiHome", "Internet Rakyat"];
+        note = "Area Cover Fiber Pantura Barat";
+      } else if (zone === 'kota') {
+        bbox = "-6.99,110.17,-6.89,110.30";
+        kecLabel = "Kota Kendal & Kaliwungu";
+        type = "fiber";
+        providers = ["Biznet Home", "MyRepublic", "XL SATU Fiber", "IndiHome", "ICONNET"];
+        note = "Area Cover Fiber Kendal Kota & Kaliwungu";
+      } else {
+        bbox = "-7.18,109.96,-7.02,110.32";
+        kecLabel = "Kendal Selatan";
+        type = "fwa";
+        providers = ["XL SATU FWA", "Internet Rakyat"];
+        note = "Coverage Wireless FWA Kendal Selatan";
+      }
+
+      const query = `[out:json][timeout:25];node["place"~"village|town|suburb"](${bbox});out body;`;
+      try {
+        const res = await fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          body: query
+        });
+        const data = await res.json();
+        if (!data.elements || data.elements.length === 0) {
+          status.textContent = "Tidak ada data ditemukan.";
+          return;
         }
-      };
-      reader.readAsText(file);
-    };
+
+        const updates = {};
+        data.elements.forEach(el => {
+          if (el.tags && el.tags.name) {
+            const newKey = db.ref('coverage_nodes').push().key;
+            updates['coverage_nodes/' + newKey] = {
+              name: "Desa " + el.tags.name,
+              kecamatan: kecLabel,
+              lat: el.lat,
+              lng: el.lon,
+              type,
+              providers,
+              note
+            };
+          }
+        });
+
+        await db.ref().update(updates);
+        status.textContent = `Berhasil menambahkan ${Object.keys(updates).length} titik desa untuk zona ${kecLabel}!`;
+      } catch (e) {
+        status.textContent = "Gagal mengambil data Overpass API: " + e.message;
+      }
+    }
   </script>
 </body>
 </html>
